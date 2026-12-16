@@ -48,13 +48,32 @@
         <svg class="bolt right"><use href="#bolt"/></svg>
         <svg class="spark"><use href="#star"/></svg>
       </h1>
+      <div id="closetTitle" hidden>Garderob</div>
+      <button id="portrait" hidden aria-label="Visa närbild"></button>
       <div id="styles" role="group" aria-label="Välj startdans">
         <button id="previousStyle" class="circle" aria-label="Föregående dans"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button id="nextStyle" class="circle" aria-label="Nästa dans"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <output id="styleName"></output>
+      <output id="styleName" aria-live="polite"></output>
       <div id="action">
-        <button id="play" class="primary" disabled><i></i><span>Laddar…</span></button>
+        <div id="playRow">
+          <button class="sideAction" id="skins" disabled>
+            <svg viewBox="0 0 32 32"><path d="M10 4 2 9l4 8 4-2v13h12V15l4 2 4-8-8-5c0 6-12 6-12 0Z"/></svg>
+            Skins
+          </button>
+          <button id="play" class="primary" disabled><i></i><span>Laddar…</span><small id="songLabel">Hardstyle</small></button>
+          <button class="sideAction" id="songs" aria-label="Byt spellåt">
+            <svg viewBox="0 0 32 32"><path d="M11 23V7l16-3v16M11 12l16-3"/><ellipse cx="7" cy="24" rx="4" ry="3"/><ellipse cx="23" cy="21" rx="4" ry="3"/></svg>
+            Byt låt
+          </button>
+        </div>
+        <div id="drawer" hidden>
+          <div id="swatches" role="group" aria-label="Välj outfit"></div>
+          <div class="dressTools">
+            <button id="clown" aria-pressed="true"><i></i><span>Clown på</span></button>
+            <button id="ready">Klar ✓</button>
+          </div>
+        </div>
         <div id="menuRow">
           <div id="jukebox" role="group" aria-label="Menymusik">
             <button id="musicToggle" aria-label="Spela menymusik" aria-pressed="false">

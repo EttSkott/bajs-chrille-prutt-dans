@@ -168,14 +168,14 @@ export class Stage {
     this.paper=[]
   }
 
-  resize(playing) {
+  resize(playing,dressing=false) {
     const {width:w,height:h}=this.base.getBoundingClientRect()
     const landscape=w/h>=1.1
     const wide=landscape && playing
     const short=landscape && h<=480 && !playing
     const cx=wide?w*.25:short?w*.27:w/2
-    const y=h*(wide?.846:playing?.443:short?.83:h<620?.697:.704)
-    const s=Math.min(w*(wide||short?.405:.815),h*(wide?.54:playing?.293:short?.65:.41))
+    const y=h*(wide?.846:playing?.443:short?.83:dressing?.622:h<620?.697:.704)
+    const s=Math.min(w*(wide||short?.405:.815),h*(wide?.54:playing?.293:short?.65:dressing?.346:.41))
     const ratio=Math.min(devicePixelRatio,1.5,1800/Math.max(w,h))
     for (const el of [this.base,this.fx]) {
       el.width=Math.round(w*ratio)

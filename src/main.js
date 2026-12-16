@@ -1,3 +1,4 @@
+import {installWardrobe,preferences} from './outfits.js'
 import { MenuMusic } from './menu-music.js'
 import { startIntro } from './intro.js'
 import { Band } from './band.js'
@@ -28,7 +29,8 @@ const playlist=new MenuMusic(music,(index,playing,error)=>{
 function menuSound() {
   if(menuEnabled && !busy && state==='menu' && !document.hidden && !music.muted) playlist.play()
 }
-const intro=startIntro(menuSound)
+const outfit=preferences()
+const intro=startIntro(menuSound,outfit.clown)
 
 // A browser can require a gesture for audible playback. Don't consume
 // that gesture or override the player's own pause, mute or Play choice.
@@ -63,8 +65,7 @@ function preview(delta=0) {
   if(delta) menuSound()
   dancer?.reset(selected)
 }
-$('previousStyle').onclick=()=>preview(-1)
-$('nextStyle').onclick=()=>preview(1)
+
 
 function launch(lane,mega=false) {
   const t=now(), b=beatAt(t)
@@ -129,14 +130,15 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup',e=>up(e.code))
 window.addEventListener('blur',()=>{ if(state==='playing') pause() })
 function resize() {
-  const layout = stage.resize(state!=='menu')
+  const layout = stage.resize(state!=='menu',dancer?.dressing)
   dancer?.resize(layout)
   if(state==='menu') {
     const {cx,y,s,w}=layout
     const dx=Math.min(w*.5-32,s*.77,cx-30)
     $('styles').style.cssText='left:'+cx+'px;top:'+(y-s*.44)+'px;width:'+(2*dx+46)+'px'
     $('styleName').style.left=cx+'px'
-    $('styleName').style.top=Math.min(y+.057*s,$('play').getBoundingClientRect().top-20)+'px'
+    const top=$('action').getBoundingClientRect().top
+    $('styleName').style.top=(dancer?.dressing?top-24:Math.min(y+.057*s,top-20))+'px'
   }
   travel = $('highway').clientHeight
 }
@@ -431,6 +433,7 @@ async function init() {
     let ready=0
     const loaded=()=>intro.progress(++ready/2)
     await Promise.all([dancer.load().then(loaded),music.preload().then(loaded)])
+    installWardrobe(dancer,outfit,resize,preview)
     preview()
     dancer.draw(wall(),0,0,false)
     $('play').querySelector('span').textContent='Play'
