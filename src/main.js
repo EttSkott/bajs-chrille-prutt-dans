@@ -2,7 +2,7 @@ import { Band } from './band.js'
 import { Dancer } from './dancer.js'
 import { names } from './moves.js'
 import { Stage } from './stage.js'
-import { song } from './song.js'
+import { song, beatAt, atBeat } from './song.js'
 import { Round } from './round.js'
 
 const $ = id => document.getElementById(id)
@@ -17,6 +17,28 @@ const format = value => value.toLocaleString('sv-SE')
 try { high = Number(localStorage.getItem(storageKey)) || 0 } catch {}
 $('high').textContent = format(high)
 
+const inputs=new Map()
+function down(id,lane) {
+  if(state!=='playing'||inputs.has(id)) return
+  inputs.set(id,lane)
+  press(lane)
+}
+function up(id,abort=false) {
+  const lane=inputs.get(id)
+  inputs.delete(id)
+  if (state==='playing' && lane!==undefined && ![...inputs.values()].includes(lane)) {
+    feedback(round.release(lane,now(),abort))
+  }
+}
+
+stage.onPop=(lane,style)=>{
+  if(state!=='playing') return
+  music.pop(lane,style)
+  stage.launch(wall(),lane)
+  dancer.pose(wall(),{lane:(lane+2)%4,result:'pop'},0)
+  announce(['Raketfis!','Blötstart!','Turbotarm!','Fis i omlopp!'][lane],'','#ffeb52')
+}
+
 const arrow = i => '<svg class="l'+i+'" aria-hidden="true"><use href="#arrow"/></svg>'
 const arrows = [0,1,2,3].map(arrow).join('')
 document.querySelector('.miniArrows').innerHTML = arrows
@@ -27,9 +49,16 @@ const pads = ['Vänster','Ner','Upp','Höger'].map((name,i) => {
   button.innerHTML = arrow(i)+'<small>'+'ASWD'[i]+'</small>'
   button.addEventListener('pointerdown', event => {
     event.preventDefault()
-    press(i)
+    if(button.hasPointerCapture && event.isTrusted) button.setPointerCapture(event.pointerId)
+    down(event.pointerId,i)
   })
-  button.addEventListener('click', event => { if (!event.detail) press(i) })
+  for(const name of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(name,e=>up(e.pointerId,name!=='pointerup'))
+  }
+  button.addEventListener('contextmenu',e=>e.preventDefault())
+  button.addEventListener('click', e=>{
+    if(!e.detail && !e.pointerType) { down('access',i); up('access') }
+  })
   $('pads').append(button)
   return button
 })
@@ -40,10 +69,12 @@ document.addEventListener('keydown', e => {
   if (i>=0 || e.code==='Space' || e.code==='Escape') {
     e.preventDefault()
     if (e.repeat) return
-    if (i>=0) press(i%4)
+    if (i>=0) down(e.code,i%4)
     else pause()
   }
 })
+document.addEventListener('keyup',e=>up(e.code))
+window.addEventListener('blur',()=>{ if(state==='playing') pause() })
 function resize() {
   const layout = stage.resize(state!=='menu')
   dancer?.resize(layout)
@@ -87,7 +118,8 @@ $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
-  '<p>Åtta i rad låser upp en ny dans. Varje träff ger liv. Håll tätt i 96 sekunder!</p>',
+  '<p><b>Lång svans?</b> Håll kvar tills den tar slut för 100 extra poäng. Släpper du tidigare behåller du träffen.</p>'+
+  '<p>Tryck på ett grönt moln för att flyga! Åtta i rad ger en megafjärt och en ny dans.</p>',
   'Jag fattar',menu,false)
 $('sound').onclick = () => {
   setSilence(!music.muted)
@@ -123,6 +155,7 @@ function pause() {
   if (state!=='playing') return
   pausedAt = Math.max(0,now())
   music.stop()
+  for(const id of [...inputs.keys()]) up(id,true)
   switchTo('paused')
   dialog('Paus','<p>Vädrar lokalen…</p>','Fortsätt',()=>play(true))
 }
@@ -144,6 +177,7 @@ async function play(resume=false) {
     }
     switchTo('playing')
     $('play').blur()
+    chart.duration=music.buffers[0].duration
     origin=music.time-pausedAt+(resume?0:.18)
     music.start(origin,pausedAt)
     if (document.hidden) pause()
@@ -160,12 +194,13 @@ $('play').onclick = () => play()
 
 function clearTrack() {
   $('highway').replaceChildren()
-  stage.paper=[]
+  stage.clearClouds()
+  inputs.clear()
+  $('dance').getAnimations().forEach(a=>a.cancel())
   $('judge').getAnimations().forEach(a=>a.cancel())
   $('judge').replaceChildren()
   $('game').classList.remove('hot')
-  stage.particles.length=0
-  for (const pad of pads) pad.classList.remove('lit')
+  for (const pad of pads) pad.classList.remove('lit','holding')
 }
 
 function finish() {
@@ -180,7 +215,7 @@ function finish() {
   dialog(round.life?'Låten klar!':'Game over',
     '<b>'+(round.life?'Kalsongerna överlevde!':'Du sket ner dig!')+'</b>'+
     (record?'<p>Nytt rekord!</p>':'')+'<output>'+format(round.score)+' p</output>'+
-    'Bästa combo <b>'+round.bestCombo+'×</b> · Träff <b>'+round.accuracy+'%</b>'+
+    'Hållbonus <b>+'+(round.holds*100)+'</b><br>Bästa combo <b>'+round.bestCombo+'×</b> · Träff <b>'+round.accuracy+'%</b>'+
     '<div class="stats">'+['perfect','good','miss'].map(k=>'<div>'+k.toUpperCase()+'<b>'+round[k]+'</b></div>').join('')+'</div>',
     'Spela igen',()=>play())
 }
@@ -198,33 +233,51 @@ function updateHUD() {
 function feedback(events) {
   if (!events.length) return
   const t=wall()
+  let last
   for (const note of events) {
-    note.el?.remove()
+    if(note.note) {
+      note.note.el?.remove()
+      pads[note.lane].classList.remove('holding')
+      music.release(note.lane)
+      if(note.result==='bonus') announce('+100','Tarmen höll!','#baff31')
+      continue
+    }
+    last=note
+    const holding=note.end && note.result!=='miss'
+    if(holding) {
+      pads[note.lane].classList.add('holding')
+      note.el?.classList.add('held')
+    } else note.el?.remove()
     if (note.result==='miss') music.miss()
     else {
       if (note.combo && note.combo%8===0) {
         dancer.style=(dancer.style+1)%names.length
         $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
-      music.hit(note.beat,note.lane,note.combo,dancer.style)
+      music.hit(note,note.time-now())
+      if(note.combo%8===0) stage.launch(t,note.lane,true)
       stage.puff(t,note.lane,dancer.style,note.combo)
     }
     dancer.pose(t,note,note.combo)
   }
-  const last=events[events.length-1]
-  const judge=$('judge')
+  updateHUD()
+  if(!last) return
   const combo=round.combo
-  const joke=combo===0?['Läckage!','Bromsspår!','Aj, min ring!','Blötfis!'][round.miss%4]:combo%8===0?'Ny dans!':combo%4===0
+  const joke=combo && last.end?'Håll kvar!':combo===0?['Läckage!','Bromsspår!','Aj, min ring!','Blötfis!'][round.miss%4]:combo%8===0?'Ny dans!':combo%4===0
     ? ['Rumptrumpet!','Kalsongkaos!','Brun dimma!','Tarmageddon!','Ring en rörmokare!'][Math.floor(combo/4)%5]:''
-  judge.innerHTML='<span>'+last.result+'!</span>'+(joke?'<small>'+joke+'</small>':'')
-  judge.style.color={perfect:'#baff31',good:'#46eeff',miss:'#ff599d'}[last.result]
+  announce(last.result+'!',joke,{perfect:'#baff31',good:'#46eeff',miss:'#ff599d'}[last.result])
+}
+
+function announce(title,joke,color) {
+  const judge=$('judge')
+  judge.innerHTML='<span>'+title+'</span>'+(joke?'<small>'+joke+'</small>':'')
+  judge.style.color=color
   judge.getAnimations().forEach(a=>a.cancel())
   judge.animate([
     {opacity:1,transform:'rotate(-6deg) scale(1.2)'},
     {opacity:1,offset:.55},
     {opacity:0,transform:'translateY(-18px) rotate(-4deg)'}
   ],{duration:640,fill:'forwards'})
-  updateHUD()
 }
 
 function press(i) {
@@ -243,15 +296,22 @@ function tick() {
   const t=now()
   feedback(round.advance(t))
   if (!round.life || t>=chart.duration) { finish(); return 0 }
-  const beat=Math.max(0,t/chart.step)
+  const beat=beatAt(t)
+  const step=atBeat(beat+1)-t
   $('progress').style.transform='scaleX('+Math.max(0,t/chart.duration)+')'
-  if (countIn<4 && countIn!==Math.floor(beat)) {
-    countIn=Math.floor(beat)
+  if (countIn<4 && countIn!==Math.max(-1,Math.floor(beat))) {
+    countIn=Math.max(-1,Math.floor(beat))
     $('dance').textContent=['3','2','1','Släpp loss!'][countIn]??names[dancer.style]
   }
+  if (beat<0) $('dance').textContent='Gasa upp!'
   const lead=1.68-.45*Math.min(1,beat/190)
-  $('beats').style.transform='translateY('+((beat%1-1)*travel*chart.step/lead)+'px)'
-  $('beats').style.backgroundSize='100% '+(travel*chart.step/lead)+'px'
+  $('beats').style.transform='translateY('+((beat%1-1)*travel*step/lead)+'px)'
+  $('beats').style.backgroundSize='100% '+(travel*step/lead)+'px'
+  for(const n of round.held.values()) {
+    if(!n.el) continue
+    n.el.style.transform='translateY(-50%)'
+    n.tail.style.height=Math.max(0,(n.end-t)*travel/lead)+'px'
+  }
   for(let i=round.cursor; i<chart.notes.length; i++) {
     const n=chart.notes[i]
     if (n.result) continue
@@ -262,8 +322,15 @@ function tick() {
       n.el.className='note l'+n.lane
       n.el.style.setProperty('--lane',n.lane)
       n.el.innerHTML=arrow(n.lane)
+      if(n.end) {
+        n.tail=document.createElement('span')
+        n.tail.className='tail'
+        n.tail.textContent='HÅLL'
+        n.el.prepend(n.tail)
+      }
       $('highway').append(n.el)
     }
+    if(n.end) n.tail.style.height=Math.min((n.end-n.time)/lead,1-f)*travel+'px'
     n.el.style.opacity=Math.min(1,10*(1-f))
     n.el.style.transform='translateY(-50%) translateY('+(-f*travel)+'px)'
   }
@@ -278,8 +345,8 @@ function frame(ms) {
   if (state==='paused') return
   const t=wall()
   const beat=playing ? tick() : t*2
-  stage.draw(t,beat)
-  dancer?.draw(t,beat,playing?round.combo:0,playing)
+  stage.draw(t,beat+4)
+  dancer?.draw(t,beat+4,playing?round.combo:0,playing,stage.jet)
 }
 
 async function init() {

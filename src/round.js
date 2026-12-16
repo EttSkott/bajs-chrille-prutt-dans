@@ -10,6 +10,8 @@ export class Round {
   good = 0
   miss = 0
   cursor = 0
+  held = new Map()
+  holds = 0
 
   constructor(notes) {
     this.notes = notes
@@ -28,6 +30,7 @@ export class Round {
       this.life = Math.max(0, this.life - 3)
     } else {
       this.combo++
+      if (note.end) this.held.set(note.lane,note)
       this.bestCombo = Math.max(this.combo, this.bestCombo)
       const perfect = result === 'perfect'
       this.life = Math.min(100, this.life + (perfect ? 4 : 3))
@@ -38,8 +41,23 @@ export class Round {
     return note
   }
 
+  release(lane,time,cancel=false) {
+    const note=this.held.get(lane)
+    if (!note) return []
+    this.held.delete(lane)
+    const complete=!cancel && time>=note.end-.12
+    if (complete) {
+      this.holds++
+      this.score+=100
+    }
+    return [{note,lane,result:complete?'bonus':'released'}]
+  }
+
   advance(time) {
     const judged = []
+    for (const [lane,n] of this.held) {
+      if (time>=n.end) judged.push(...this.release(lane,time))
+    }
     while (this.life > 0 && this.cursor < this.notes.length) {
       const note = this.notes[this.cursor]
       if (!note.result && note.time + GOOD >= time) break

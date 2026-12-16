@@ -71,7 +71,8 @@ async function run(engine) {
             document.dispatchEvent(new KeyboardEvent('keydown',{code:['KeyA','KeyS','KeyW','KeyD'][lane]}))
             if (document.querySelector('#score').textContent!==score) used.add('key')
           } else {
-            pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))
+            pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))
+            pad.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',pointerId:6}))
             if (document.querySelector('#score').textContent!==score) used.add('touch')
           }
         }

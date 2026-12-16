@@ -1,8 +1,15 @@
 // Fetching bytes is safe before a gesture. Don't construct Web Audio until Play.
 const names = ['baktryck.mp3', 'puff-0.wav', 'puff-1.wav', 'puff-2.wav', 'puff-3.wav', 'miss.wav','combo.wav']
-const chords = [
-  [0,0,0,0], [3,0,-2,0], [-2,-2,-2,-1], [5,1,0,0]
+// Buffer index, onset (s), source length (s), level, pitch multiplier.
+// Keep the original transients, but omit leading silence and the long tails.
+const lanes=[
+  [1,.003,.221,.84,1.02],
+  [2,.087,.445,1.02,.985],
+  [3,.162,.495,.73,.96],
+  [4,.110,.407,.91,1.05]
 ]
+const mega=[6,.008,1.28,.97,.94]
+const squeak=[5,0,.255,.29,1]
 
 export class Band {
   muted = false
@@ -23,13 +30,21 @@ export class Band {
       const c = this.ctx = new Context({latencyHint:'interactive'})
       this.master = c.createGain()
       this.master.gain.value = this.muted ? 0 : this.volume
-      const limiter = c.createDynamicsCompressor()
-      limiter.threshold.value = -12
-      limiter.knee.value = 6
-      limiter.ratio.value = 5
-      limiter.attack.value = .002
-      limiter.release.value = .12
-      this.master.connect(limiter).connect(c.destination)
+      const limiter=c.createDynamicsCompressor()
+      limiter.threshold.value=-12
+      limiter.knee.value=5
+      limiter.ratio.value=12
+      limiter.attack.value=.002
+      limiter.release.value=.105
+      // Catch even the first transient of two simultaneous notes. The curve
+      // has unity slope through the normal listening range.
+      const ceiling=c.createWaveShaper()
+      ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
+        const x=i/2048-1
+        if(Math.abs(x)<.7) return x
+        return Math.sign(x)*(.7+.24*Math.tanh((Math.abs(x)-.7)/.24))
+      })
+      this.master.connect(limiter).connect(ceiling).connect(c.destination)
     }
     const c = this.ctx
     const resume = c.resume()
@@ -55,50 +70,106 @@ export class Band {
     this.bus = c.createGain()
     this.bus.connect(this.master)
     this.backing = c.createGain()
-    this.backing.gain.value = .45
+    this.backing.gain.value=.60
     this.backing.connect(this.bus)
-    const source = this.song = c.createBufferSource()
-    source.buffer = this.buffers[0]
+    const highpass=c.createBiquadFilter()
+    highpass.type='highpass'
+    highpass.frequency.value=38
+    highpass.Q.value=.6
+    this.fx=highpass
+    this.fx.connect(this.bus)
+    this.voices=new Map()
+    this.duckUntil=0
+    const source=this.song=c.createBufferSource()
+    source.buffer=this.buffers[0]
     source.connect(this.backing)
     source.start(origin+offset,offset)
+    this.bus.gain.setValueAtTime(0,this.time)
+    this.bus.gain.linearRampToValueAtTime(1,this.time+.012)
   }
 
   stop() {
-    const bus = this.bus
-    if (!bus) return
-    bus.gain.setTargetAtTime(0,this.time,.006)
-    this.song.stop(this.time+.04)
-    setTimeout(()=>bus.disconnect(),80)
-    this.bus = null
+    const bus=this.bus
+    if(!bus) return
+    for(const key of this.voices.keys()) this.fade(key)
+    bus.gain.cancelScheduledValues(this.time)
+    bus.gain.setTargetAtTime(0,this.time,.007)
+    this.song.stop(this.time+.05)
+    setTimeout(()=>bus.disconnect(),100)
+    this.bus=null
   }
 
-  sample(index,rate,level,delay=0) {
-    const source = this.ctx.createBufferSource()
-    source.buffer = this.buffers[index]
-    source.playbackRate.value = rate
-    const gain = this.ctx.createGain()
-    gain.gain.value = level
-    source.connect(gain).connect(this.bus)
-    source.start(this.time+delay)
+  duck(seconds,level) {
+    const now=this.time
+    const param=this.backing.gain
+    const isMega=now<this.duckUntil
+    if(level<.25) this.duckUntil=now+seconds
+    const target=isMega?Math.min(.22,level):level
+    param.cancelScheduledValues(now)
+    param.setTargetAtTime(target,now,.012)
+    param.setTargetAtTime(.60,Math.max(now+seconds,this.duckUntil),.115)
   }
 
-  hit(beat,lane,combo,style) {
-    if (!this.bus) return
-    const semitones = chords[Math.floor(beat/4)%4][lane]
-    const pitch = 2 ** (semitones/12)
-    const bass = this.backing.gain
-    bass.cancelScheduledValues(this.time)
-    bass.setTargetAtTime(.28,this.time,.008)
-    bass.setTargetAtTime(.45,this.time+.12,.09)
-    this.sample(1+lane,pitch,.45)
-    // Double pop, rattling bus exhaust and a squeaky table-tennis return.
-    if (style===1) this.sample(4,pitch*.75,.34,.15)
-    if (style===2) this.sample(1,pitch*.72,.31,.085)
-    if (style===3) this.sample(3,pitch*1.5,.34,.2)
-    if (combo && combo%8===0) this.sample(6,.9,.6,.05)
+  fade(key) {
+    const v=this.voices?.get(key)
+    if(!v) return
+    v.release.gain.setTargetAtTime(0,this.time,.012)
+    v.source.stop(this.time+.075)
+    this.voices.delete(key)
+  }
+
+  voice(key,clip,rate=1,level=1,delay=0) {
+    if(!this.bus) return
+    this.fade(key)
+    const [index,offset,length,volume,pitch]=clip
+    const c=this.ctx, source=c.createBufferSource()
+    const envelope=c.createGain(), release=c.createGain()
+    const speed=pitch*rate
+    const t=this.time+delay, end=t+length/speed
+    source.buffer=this.buffers[index]
+    source.playbackRate.value=speed
+    envelope.gain.setValueAtTime(0,t)
+    envelope.gain.linearRampToValueAtTime(level*volume,t+.004)
+    envelope.gain.setValueAtTime(level*volume,end-Math.min(.095,length*.29))
+    envelope.gain.linearRampToValueAtTime(0,end)
+    source.connect(envelope).connect(release).connect(this.fx)
+    this.voices.set(key,{source,release})
+    source.onended=()=>{
+      if(this.voices.get(key)?.source===source) this.voices.delete(key)
+      source.disconnect()
+      release.disconnect()
+    }
+    source.start(t,offset)
+    source.stop(end+.008)
+  }
+
+  hit(note,untilBeat) {
+    if(!this.bus) return
+    const {lane,beat,combo,end}=note
+    const big=combo>0 && combo%8===0
+    // Tiny pitch movements, and only quantize an early tap within 35 ms.
+    const pitch=2**([0,-.55,.45,0][Math.floor(beat)%4]/12)
+    const delay=untilBeat>0 && untilBeat<.035?untilBeat:0
+    this.duck(big?.70:.19,big?.16:.36)
+    this.voice('lane'+lane,lanes[lane],pitch,big?.62:1,delay)
+    if(big) this.voice('mega',mega,1,1,delay+.025)
+    if(end) {
+      // The four-second recording is longer than every playable hold.
+      // Crossfade into its steady portion instead of looping a hard cut.
+      const offset=lane===2?.47:.32
+      this.voice('hold'+lane,[3,offset,2.4,.69,[.89,.94,1,1.08][lane]],1,1,.145)
+    }
+  }
+
+  release(lane) { this.fade('hold'+lane) }
+
+  pop(lane,style) {
+    if(!this.bus) return
+    this.duck(.18,.37)
+    this.voice('cloud',lanes[(lane+1+style)%4],[.86,1.11,.94,1.16][lane],.87)
   }
 
   miss() {
-    if (this.bus) this.sample(5,.92,.35)
+    if(this.bus) this.voice('miss',squeak)
   }
 }
