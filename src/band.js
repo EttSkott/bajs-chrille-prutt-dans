@@ -1,5 +1,5 @@
 // Fetching bytes is safe before a gesture. Don't construct Web Audio until Play.
-const names = ['baktryck.mp3', 'puff-0.wav', 'puff-1.wav', 'puff-2.wav', 'puff-3.wav', 'miss.wav']
+const names = ['baktryck.mp3', 'puff-0.wav', 'puff-1.wav', 'puff-2.wav', 'puff-3.wav', 'miss.wav','combo.wav']
 const chords = [
   [0,0,0,0], [3,0,-2,0], [-2,-2,-2,-1], [5,1,0,0]
 ]
@@ -95,7 +95,7 @@ export class Band {
     if (style===1) this.sample(4,pitch*.75,.34,.15)
     if (style===2) this.sample(1,pitch*.72,.31,.085)
     if (style===3) this.sample(3,pitch*1.5,.34,.2)
-    if (combo && combo%8===0) this.sample(1,.65,.44,.28)
+    if (combo && combo%8===0) this.sample(6,.9,.6,.05)
   }
 
   miss() {
