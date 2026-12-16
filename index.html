@@ -48,13 +48,32 @@
         <svg class="bolt right"><use href="#bolt"/></svg>
         <svg class="spark"><use href="#star"/></svg>
       </h1>
+      <div id="closetTitle" hidden>Garderob</div>
+      <button id="portrait" hidden aria-label="Visa närbild"></button>
       <div id="styles" role="group" aria-label="Välj startdans">
         <button id="previousStyle" class="circle" aria-label="Föregående dans"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button id="nextStyle" class="circle" aria-label="Nästa dans"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <output id="styleName"></output>
+      <output id="styleName" aria-live="polite"></output>
       <div id="action">
-        <button id="play" class="primary" disabled><i></i><span>Laddar…</span></button>
+        <div id="playRow">
+          <button class="sideAction" id="skins" disabled>
+            <svg viewBox="0 0 32 32"><path d="M10 4 2 9l4 8 4-2v13h12V15l4 2 4-8-8-5c0 6-12 6-12 0Z"/></svg>
+            Skins
+          </button>
+          <button id="play" class="primary" disabled><i></i><span>Laddar…</span><small id="songLabel">Hardstyle</small></button>
+          <button class="sideAction" id="songs" aria-label="Byt spellåt">
+            <svg viewBox="0 0 32 32"><path d="M11 23V7l16-3v16M11 12l16-3"/><ellipse cx="7" cy="24" rx="4" ry="3"/><ellipse cx="23" cy="21" rx="4" ry="3"/></svg>
+            Byt låt
+          </button>
+        </div>
+        <div id="drawer" hidden>
+          <div id="swatches" role="group" aria-label="Välj outfit"></div>
+          <div class="dressTools">
+            <button id="clown" aria-pressed="true"><i></i><span>Clown på</span></button>
+            <button id="ready">Klar ✓</button>
+          </div>
+        </div>
         <div id="menuRow">
           <div id="jukebox" role="group" aria-label="Menymusik">
             <button id="musicToggle" aria-label="Spela menymusik" aria-pressed="false">
@@ -76,6 +95,36 @@
       </div>
       <div id="dance"></div>
       <div id="clouds"></div>
+      <button id="dj" aria-label="Spola DJ Dasset" title="Spola DJ Dasset">
+        <svg viewBox="0 0 100 104" aria-hidden="true" stroke="#180929" stroke-width="4">
+          <ellipse cx="50" cy="93" rx="38" ry="7" stroke="none" fill="#18092988"/>
+          <path fill="#f3f5ff" d="M37 68h26l5 23H32Z"/>
+          <path fill="#91a1df" stroke="none" d="M42 70h19l4 15H39Z"/>
+          <g id="tank">
+            <rect x="17" y="12" width="66" height="51" rx="12" fill="#b9c9ff"/>
+            <rect x="22" y="16" width="55" height="40" rx="8" fill="#fffdf3" stroke="none"/>
+            <path d="M12 38Q12 2 50 4T88 38" stroke-width="8"/>
+            <path d="M12 38Q12 2 50 4T88 38" stroke="#f745ba" stroke-width="3"/>
+            <rect x="5" y="29" width="17" height="26" rx="7" fill="#6951d8"/>
+            <rect x="78" y="29" width="17" height="26" rx="7" fill="#6951d8"/>
+            <path d="M12 36v10m76-10v10" stroke="#6bfff6"/>
+            <path fill="#261238" d="M23 32l54-4-3 14-13 3-10-7-8 9-14-2Z"/>
+            <path d="M33 36l-1 4m8-5-2 5m23-6-2 5m9-6-2 5" stroke="#baff36"/>
+            <path d="M47 48q5 5 10-1"/>
+          </g>
+          <path d="M18 60q4 24 32 24t32-24Z" fill="#d4dfff"/>
+          <path d="M25 67q5 8 21 9" stroke="#fff"/>
+          <ellipse cx="50" cy="60" rx="37" ry="10" fill="white"/>
+          <ellipse cx="50" cy="61" rx="29" ry="6" fill="#36276c" stroke-width="2"/>
+          <path d="M29 61q20 6 42 0" stroke="#3edffd"/>
+          <g id="splash" fill="#72fdff" stroke-width="3">
+            <path d="M32 63Q18 57 16 42Q28 44 34 52Q25 23 48 10Q54 30 49 43Q57 19 77 17Q68 35 65 51Q77 36 90 43Q83 56 68 64Z"/>
+            <path d="M40 57l5-24m8 24 15-21" stroke="white"/>
+            <circle cx="78" cy="4" r="5"/><circle cx="11" cy="25" r="4"/>
+          </g>
+        </svg>
+      </button>
+      <div id="shout" hidden></div>
       <div id="track">
         <div id="grid"><div id="beats"></div></div>
         <div id="highway"></div>

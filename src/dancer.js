@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { Wardrobe } from './wardrobe.js'
 import { Rig } from './rig.js'
-import { choreography, accent, airborne } from './moves.js'
+import { choreography, accent, airborne, crowdDrop } from './moves.js'
 
 export class Dancer {
   constructor(canvas) {
@@ -33,13 +34,7 @@ export class Dancer {
   async load() {
     const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     const {scene}=await loader.loadAsync(import.meta.env.BASE_URL+'model/chrille.glb')
-    scene.traverse(mesh=>{
-      if(!mesh.isSkinnedMesh) return
-      // Only one dancer is rendered. Avoid dynamic bounding spheres per limb.
-      mesh.frustumCulled=false
-      const {color,map,side}=mesh.material
-      mesh.material=new THREE.MeshLambertMaterial({color,map,side})
-    })
+    this.wardrobe=new Wardrobe(scene)
     this.rig=new Rig(scene)
     this.body.add(scene)
   }
@@ -65,9 +60,26 @@ export class Dancer {
 
   draw(t,beat,combo,playing,jet) {
     if(!this.rig) return
+    if(this.dressing) {
+      // Hold still enough to see the face and print in the dressing room.
+      const p=choreography(0,0)
+      Object.assign(p,{x:0,hip:0,twist:0,yaw:0,lean:0,tilt:0,bend:.02,look:0,
+        nod:.06*Math.sin(t*2),down:.084+.014*Math.sin(t*3)})
+      for(const d of [-1,1]) Object.assign(p.arms[d],{out:.135,height:-.419,front:.12,elbow:.3})
+      this.rig.dance(p)
+      this.canvas.style.transform=''
+      this.body.rotation.set(0,.29*Math.sin(t*1.6),0)
+      this.body.position.set(0,0,0)
+      this.body.scale.setScalar(1)
+      this.camera.position.set(0,1.62,this.closeup?1.54:5.54)
+      this.camera.lookAt(0,this.closeup?1.665:.917,0)
+      this.renderer.render(this.scene,this.camera)
+      return
+    }
     if(!playing || (this.transition && t-this.transition.start>=.22)) this.transition=null
     if(this.transition) this.transition.age=t-this.transition.start
     const p=choreography(beat-this.firstBeat,this.style,this.transition)
+    if(playing && this.rave) crowdDrop(p,beat)
     const k=playing?accent(p,this.event,t,this.style,jet):0
     if(jet) airborne(p,jet)
 

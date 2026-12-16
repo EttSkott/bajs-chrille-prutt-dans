@@ -10,26 +10,46 @@ Ett svenskt rytmspel med Three.js, Vite och Web Audio. Ingen backend, inloggning
 
 Introt ritas direkt i webbläsaren medan modellen och ljuden laddas. Tryck på **Hoppa över** eller använd Enter, mellanslag eller Escape för att gå till menyn direkt. Föredrar du minskad rörelse visar spelet en stillbild med eftertexten.
 
-**Muzzing 01** startar automatiskt när menyn öppnas, även om du låter introt spela klart. Om webbläsaren kräver att du trycker först räcker ett tryck på scenen eller ett dansval. Tryck på låttiteln för paus eller fortsättning. Knappen till höger byter mix. De två versionerna av *Muzzing at 145 (Seamless Loop)* ligger i [muzz-1.mp3](public/audio/muzz-1.mp3) och [muzz-2.mp3](public/audio/muzz-2.mp3). De spelas i originalhastighet och avlöser varandra med en kort övertoning. **Play** tonar ut menymusiken och startar spelrundan med Baktryck.
+**Muzzing 01** startar automatiskt när menyn öppnas, även om du låter introt spela klart. Om webbläsaren kräver att du trycker först räcker ett tryck på scenen eller ett dansval. Tryck på låttiteln för paus eller fortsättning. Knappen till höger byter mix. De två versionerna av *Muzzing at 145 (Seamless Loop)* ligger i [muzz-1.mp3](public/audio/muzz-1.mp3) och [muzz-2.mp3](public/audio/muzz-2.mp3). De spelas i originalhastighet och avlöser varandra med en kort övertoning. **Play** tonar ut menymusiken och startar den valda spellåten från början. Med **Byt låt** växlar du mellan de två spelbara låtarna. Namnet på valet står under Play. Menyspelaren väljer bara bakgrundsmusiken.
+
+## Skins och clownläge
+
+| Bassdasset | Utan clownsmink | DJ Dasset på scenen |
+| --- | --- | --- |
+| <img src="docs/wardrobe.jpg" width="230" alt="Chrille med svart WC-linne och neongula detaljer i garderoben"> | <img src="docs/bare.jpg" width="230" alt="Närbild på Chrille med smink och röd näsa avstängda"> | <img src="docs/step5.jpg" width="230" alt="Chrille dansar Hakkefis. DJ Dasset varnar för spolknappen."> |
+
+Öppna **Skins** i huvudmenyn. Välj ett linne med pilarna eller tryck på någon av de fem tröjorna. **Clown på** växlar mellan smink och omålat ansikte. Tryck mitt på Chrille för en närbild. Tryck igen eller välj **Klar** för att gå tillbaka. Med tangentbord går det också att välja outfit med sidopilarna och lämna med Escape.
+
+Original, Bassdasset, Neonkräks, Folkhemsfis och Kalsongkungen är tillgängliga från början. Kläder och smink sparas lokalt för varje webbläsare. Valet av smink gäller även pixelintrot nästa gång sidan öppnas.
 
 ## Spela
 
-Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Först ut är **Muskelfis Muzz**. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+**Hardstyle** är startvalet för nya spelare. **Byt låt** byter både spellåt och vilket rekord som visas i menyn. Valet sparas lokalt. Det tidigare rekordet tillhör Baktryck och behåller sin gamla lagringsnyckel.
 
-Suno-låten **Bajs Chrille Prutt Dans** är cirka 94 sekunder lång med 178 noter, varav nio hållnoter. Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
+| Spellåt | Längd | Noter | Hålltoner | Maxpoäng |
+| --- | ---: | ---: | ---: | ---: |
+| Hardstyle · Muzzing 01 | 60 s | 112 | 7 | 39 500 |
+| Baktryck | 94 s | 178 | 9 | 66 100 |
+
+Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Hardstyle börjar med **Hakkefis** och Baktryck med **Muskelfis Muzz**. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+
+Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
 
 - **Randig svans** betyder att du kan hålla inne knappen eller tangenten. Du får träffen direkt och 100 bonuspoäng om du håller till slutet. Släpper du inom de sista 120 ms räknas det också. Ett för tidigt släpp kostar varken liv eller combo.
+- **DJ Dasset** är toaletten med hörlurar till höger på scenen. Tryck på den för att spola. Det påverkar varken poäng eller liv. Slutskärmen räknar megafjärtar, spräckta moln och spolningar.
 - **Grönt moln** kan spräckas genom att trycka på det. Molnet ger ett nytt ljud och en flygtur med gassvans. Var åttonde träff ger automatiskt en längre flygtur och megafjärt. En molntryckning påverkar inte notpoängen.
 
 ## Se rörelserna
 
-<img src="docs/muzz.webp" width="260" alt="Muskelfis Muzz, hela åttaslagsloopen från spelets meny">
+| Muskelfis Muzz | Hardstyle vid första basdroppet |
+| --- | --- |
+| <img src="docs/muzz.webp" width="260" alt="Muskelfis Muzz, hela åttaslagsloopen från spelets meny"> | <img src="docs/step41.jpg" width="260" alt="Chrille flyger med molnsvans bland hjärtkalsonger och toarullar vid 25 träffar i rad"> |
 
 | Megafjärt i luften | Knäböj vid landning |
 | --- | --- |
 | <img src="docs/mega.jpg" alt="Chrille snurrar över scenen med en grön molnsvans medan spelaren håller en not" width="260"> | <img src="docs/landing.jpg" alt="Tillbaka på scenen, med böjda knän och en puff runt kängorna" width="260"> |
 
-Bilderna kommer från Chromium med mobilskärm och styrd klocka. I båda spelbilderna håller spelaren W efter att ha fått åtta träffar i rad.
+Bilderna kommer från Chromium med mobilskärm och styrd klocka. I de två sista bilderna håller spelaren W efter att ha fått åtta träffar i rad.
 
 <details>
 <summary>Tidigare versioner</summary>
@@ -50,7 +70,7 @@ Bilderna är från automatiserade mobiltester i Chromium. Den högra kommer frå
 | Good | högst 260 ms | 60 | +3 |
 | Miss | utanför tidsfönstret | 0 | −3 |
 
-Från fullt liv krävs 34 missar utan träff. När flera noter i samma spår kan träffas väljs den närmaste. Feltryck i ett tomt spår straffas inte. Multiplikatorn ökar efter varje tiotal träffar upp till 4×. Träffsäkerheten viktar Good till 65 %. En perfekt runda med alla hållbonusar ger 66 100 poäng. Justera reglerna i src/round.js.
+Från fullt liv krävs 34 missar utan träff. När flera noter i samma spår kan träffas väljs den närmaste. Feltryck i ett tomt spår straffas inte. Multiplikatorn ökar efter varje tiotal träffar upp till 4×. Träffsäkerheten viktar Good till 65 %. Justera reglerna i src/round.js.
 
 ## Fortsätt i molnet
 
@@ -74,6 +94,8 @@ npm run dev -- --host 0.0.0.0
 | src/intro.js och src/pixels.js | Pixelgrafik, spark, kamerarörelse och laddningsskärm |
 | src/menu-music.js | De två mixarna, övertoning, paus och låtbyte |
 | src/band.js | Förladdning, uppspelning, volym och mix av originalsamplingarna |
+| src/outfits.js och src/wardrobe.js | Garderob, sparade val, tryck på kläderna och omålat ansikte |
+| src/dj.js | DJ Dassets repliker, reaktioner, spolningar och slutrapport |
 | src/dancer.js | GLTFLoader, Meshopt, kamera, ljus och 3D-rendering |
 | src/rig.js | Tvåledslösare för knän och armbågar samt omräkning till skelettets lokala axlar |
 | src/moves.js | Dansloopar, reaktioner på noter, hopp och landning |
@@ -92,8 +114,8 @@ Modellen är 1,95 enheter hög och tittar längs +Z. Skelettet animeras i realti
 
 Varje dans går att spela om efter åtta slag. I src/moves.js finns en funktion per stil. De delar mål för kroppen och kan därför blandas under ett steg. Vid ny dans anger firstBeat vilket slag som blir början på nästa rörelse efter landningen. Händerna byggs från skelettets viloläge i varje bildruta, så fingrarna kan knytas och öppnas utan att vridningen växer mellan varven.
 
+- **Hakkefis** stampar på slagen och saxar med kängorna mellan slagen. Under de sista två slagen kommer dubbla armpumpar. Under basdroppen vid slag 40 och 135 i Hardstyle går alla danser tillfälligt över till samma stamp.
 - **Muskelfis Muzz** har fötterna i golvet och spänner bröstet på slag 1–2. På 3–4 glider Chrille åt sidan med häl–tå-steg. Slag 5–6 ger två jumpstyle-sparkar. På 7–8 spänner han höger biceps, pekar upp med vänster hand och viftar med fingrarna mellan slagen.
-
 - **SpongeBob Shuffle** växlar stödben och sparkar ut hälarna.
 - **Master Clown Target** pekar mot publiken och skjuter ut ringar.
 - **Smögen Buss Endurance** rattar över fartgupp och tutar ut avgaser.
@@ -103,11 +125,15 @@ För att lägga till en dans uppdaterar du names och dances i samma ordning i sr
 
 Var åttonde träff ger en längre flygtur. Chrille tar sats, sträcker ut sig, snurrar ett varv och går ner i en djup knäböj vid landningen. I src/flight.js beräknas banan som även används för gassvansen i src/stage.js. Nya noter kan spelas genom hela hoppet. Ytterligare tryck på moln i luften ger extra gas utan att avbryta flygningen.
 
+Klädtrycken ritas på små canvas-texturer vid första användning. Trycket följer linnets geometri. Clownläget styr den lösa näsan och sminkdetaljerna. I omålat läge får ansiktet hudton med nyanser runt ögon och kinder. Modellens originalmaterial kan återställas utan att modellen laddas om.
+
 ## Musik och synk
+
+Hardstyle använder den första menyinspelningen och en egen notkarta med tolv dubbeltryck. Den uppmätta pulsen ligger nära 150 BPM. Funktionen `song(true)` väljer den kartan och dess tidpunkter. Basdroppen vid 16,49 och 54,50 sekunder styr ljus, dans, repliker och flygande kalsonger.
 
 [public/audio/baktryck.mp3](public/audio/baktryck.mp3) är den Suno-version som Jonas och Badhi lagt i repot. Behåll originalfilerna när du justerar mixen. De gamla syntesskripten disco.mjs och puffs.mjs är experiment från första prototypen. Körning av scripts/music.sh skriver bara till tmp, så att den aktuella ljuduppsättningen bevaras.
 
-Notkartan i src/song.js följer uppmätta trumslag i ljudfilen. Takten ligger nära 125 BPM men glider något, särskilt runt pausen vid 60 sekunder. Funktionen atBeat interpolerar från slag till sekunder och beatAt gör det omvända för dansen. Varje sträng är en takt med en åttondel per tecken. Punkt betyder vila, streck förlänger föregående not och bokstäver A–D är dubbelnoter. Justera anchors och notmönstren tillsammans om musikfilen byts ut.
+Notkartan för Baktryck i src/song.js följer uppmätta trumslag i ljudfilen. Takten ligger nära 125 BPM men glider något, särskilt runt pausen vid 60 sekunder. Funktionen atBeat interpolerar från slag till sekunder och beatAt gör det omvända för dansen. Varje sträng är en takt med en åttondel per tecken. Punkt betyder vila, streck förlänger föregående not och bokstäver A–D är dubbelnoter. Justera anchors och notmönstren tillsammans om musikfilen byts ut.
 
 | Fil i public/audio | Funktion |
 | --- | --- |
@@ -126,7 +152,7 @@ Menyn och spelet delar AudioContext. Första mixen förladdas under introt. Om a
 
 - `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, fingrar, landning och menymusikens låtbyten.
 - `npm run build` genererar dist/ inklusive modell och versionsmärkt service worker. Förhandsvisa med `npm run preview`.
-- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/audio.mjs`, `node test/gallery.mjs` och `npm run test:browser` efter bygget för webbläsartester. Ljudtestet mäter korrelationen mellan de sex isolerade effekterna efter mixern och motsvarande original i Chromium. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
+- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/audio.mjs`, `node test/gallery.mjs`, `node test/rave.mjs` och `npm run test:browser` efter bygget för webbläsartester. Ljudtestet mäter korrelationen mellan de sex isolerade effekterna efter mixern och motsvarande original i Chromium. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
 
 I det här repot är Settings → Pages → Source satt till GitHub Actions. En push till main bygger, testar och publicerar automatiskt dist/ när testerna har godkänts. Kontrollera körningen i Actions. Efter publiceringen hämtar en kontroll spelet utan inloggning och jämför namnet på JavaScript-filen med det nyss byggda paketet. För att köra om senaste versionen utan kodändring väljer du Build, test and deploy → Run workflow.
 

@@ -211,11 +211,11 @@ export function drawIntro(canvas,s,t,loaded) {
   }
 }
 
-export function startIntro(onMenu) {
+export function startIntro(onMenu,clown=true) {
   const screen=document.getElementById('intro')
   const canvas=document.getElementById('pixelScene')
   const skip=document.getElementById('skipIntro')
-  const s=sprites()
+  const s=sprites(clown)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   let loaded=0,done=false,start,last=-100
   const resize=()=>{

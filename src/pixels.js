@@ -71,26 +71,32 @@ function jacket() {
   })
 }
 
-function chrille() {
+function chrille(clown) {
   return tile(36,44,(r,steps)=>{
     // Clown paint, slicked-back crest, red nose, thick brown beard.
     steps(1,5,34,[[10,2],[6,2],[3,4],[2,6],[0,8],[3,6],[5,4],[8,4],[13,3]],ink)
     steps(3,7,30,[[9,2],[6,3],[3,3],[1,5],[0,5],[3,5]],shadow)
     r(7,12,22,16,skin);r(3,20,4,5,skin);r(30,19,3,5,skin)
     r(4,21,2,2,shadow);r(30,20,2,2,shadow)
-    steps(7,9,22,[[5,2],[2,2],[0,12],[3,4]],white)
-    r(7,21,5,4,'#e9adbd');r(24,21,5,4,'#e9adbd')
+    steps(7,9,22,[[5,2],[2,2],[0,12],[3,4]],clown?white:skin)
+    if(clown){r(7,21,5,4,'#e9adbd');r(24,21,5,4,'#e9adbd')}
     r(8,9,20,3,ink);r(9,4,18,5,ink);r(12,1,11,7,ink);r(15,0,5,5,beard)
     for(let i=0;i<5;i++) {r(10+i*3,6-i%3,3,5,beard);r(11+i*3,4-i%3,2,4,'#763348')}
     r(11,5,9,1,'#be6a55');r(5,12,3,6,beard);r(28,11,3,5,beard)
     for(const x of [9,20]) {
       r(x,15,7,5,ink);r(x+1,16,5,3,white);r(x+1,16,3,3,ink)
-      r(x+1,16,1,1,white);r(x+2,12,2,3,'#313368');r(x+3,20,2,3,'#313368')
+      r(x+1,16,1,1,white)
+      if(clown){r(x+2,12,2,3,'#313368');r(x+3,20,2,3,'#313368')}
     }
     r(9,13,4,2,ink);r(23,13,4,2,ink)
     steps(5,25,26,[[0,6],[1,3],[2,3],[5,3],[9,2]],beard)
     for(const x of [7,11,17,22,25]) r(x,30+x%4,2,4,'#733346')
     r(14,37,2,4,ink);r(21,34,3,5,ink);r(15,40,5,3,ink)
+    if(!clown) {
+      r(15,20,4,3,light);r(14,22,6,2,shadow)
+      r(12,26,12,4,ink);r(13,26,10,2,white)
+      return
+    }
     r(10,24,16,5,'#c71d55');r(12,26,12,5,ink);r(13,26,10,2,white)
     r(16,29,6,2,'#ff5773')
     steps(12,18,11,[[3,1],[1,1],[0,5],[2,2]],'#901044')
@@ -98,6 +104,6 @@ function chrille() {
   })
 }
 
-export function sprites() {
-  return {hood:[4,7,10,13].map(hood),jacket:jacket(),head:chrille()}
+export function sprites(clown=true) {
+  return {hood:[4,7,10,13].map(hood),jacket:jacket(),head:chrille(clown)}
 }

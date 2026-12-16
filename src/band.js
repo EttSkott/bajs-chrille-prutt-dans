@@ -50,13 +50,21 @@ export class Band {
     await resume
   }
 
-  async unlock() {
+  async unlock(rave=false,menuBuffer=null) {
     await this.open()
     const c=this.ctx
-    if (!this.buffers) {
-      this.buffers = await Promise.all(this.bytes.map(data=>c.decodeAudioData(data.slice(0))))
-      this.bytes = null
+    if(this.buffers && this.rave===rave) return
+    const recording=async()=>{
+      if(!rave)return c.decodeAudioData(this.bytes[0].slice(0))
+      if(menuBuffer)return menuBuffer
+      const res=await fetch(import.meta.env.BASE_URL+'audio/muzz-1.mp3')
+      if(!res.ok) throw Error('Muzzing '+res.status)
+      return c.decodeAudioData(await res.arrayBuffer())
     }
+    const effects=this.buffers?this.buffers.slice(1):this.bytes.slice(1).map(b=>c.decodeAudioData(b.slice(0)))
+    this.buffers=await Promise.all([recording(),...effects])
+    this.bytes.length=1
+    this.rave=rave
   }
 
   setMuted(muted) {
@@ -169,6 +177,25 @@ export class Band {
     let variant=(lane+Math.max(1,style))%4
     if(this.voices.get(lanes[variant][0])?.held) variant=(variant+1)%4
     this.voice(lanes[variant])
+  }
+
+  // Three short descending water bubbles for the toilet button only.
+  flush() {
+    if(!this.bus)return
+    const c=this.ctx
+    for(const [i,pitch] of [420,290,176].entries()) {
+      const start=c.currentTime+i*.095
+      const bubble=c.createOscillator(), vol=c.createGain()
+      bubble.frequency.setValueAtTime(pitch*.56,start)
+      bubble.frequency.exponentialRampToValueAtTime(pitch,start+.048)
+      bubble.frequency.exponentialRampToValueAtTime(pitch*.36,start+.14)
+      vol.gain.setValueAtTime(0,start)
+      vol.gain.linearRampToValueAtTime(.12,start+.014)
+      vol.gain.exponentialRampToValueAtTime(.0001,start+.155)
+      bubble.connect(vol).connect(this.bus)
+      bubble.start(start)
+      bubble.stop(start+.16)
+    }
   }
 
   miss() {
