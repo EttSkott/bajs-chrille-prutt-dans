@@ -42,6 +42,7 @@ jobs:
           npx playwright install --with-deps chromium webkit > /tmp/playwright.log || { tail -40 /tmp/playwright.log; exit 1; }
           node test/audio.mjs
           node test/gallery.mjs
+          node test/rave.mjs
           LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a npm run test:browser
       - uses: actions/upload-artifact@v6
         if: always()

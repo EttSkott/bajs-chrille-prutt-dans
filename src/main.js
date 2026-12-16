@@ -1,3 +1,4 @@
+import { ToiletDJ } from './dj.js'
 import {installWardrobe,preferences} from './outfits.js'
 import { MenuMusic } from './menu-music.js'
 import { startIntro } from './intro.js'
@@ -5,20 +6,41 @@ import { Band } from './band.js'
 import { Dancer } from './dancer.js'
 import { names } from './moves.js'
 import { Stage } from './stage.js'
-import { song, beatAt, atBeat } from './song.js'
+import { song } from './song.js'
 import { Round } from './round.js'
 
 const $ = id => document.getElementById(id)
 const stage = new Stage()
 const music = new Band()
-const storageKey = 'pruttdans.rekord'
+const dj=new ToiletDJ()
+$('dj').onclick=()=>{
+  if(state==='playing' && dj.flush(now())) music.flush()
+}
+let rave=true
+try {rave=localStorage.getItem('pruttdans.låt')!=='baktryck'}catch{}
+const recordKey=()=>rave?'pruttdans.rekord.muzz1':'pruttdans.rekord'
 let state = 'menu', high = 0, dancer, chart, round, origin, pausedAt, countIn
 let lastFrame = 0, travel = 0, busy = false
 const wall = () => performance.now()/1000
 const now = () => music.time - origin
 const format = value => value.toLocaleString('sv-SE')
-try { high = Number(localStorage.getItem(storageKey)) || 0 } catch {}
-$('high').textContent = format(high)
+function selectTrack() {
+  $('songLabel').textContent=rave?'Hardstyle':'Baktryck'
+  $('songs').setAttribute('aria-label','Byt låt till '+(rave?'Baktryck':'Hardstyle'))
+  high=0
+  try {high=Number(localStorage.getItem(recordKey()))||0} catch {}
+  $('high').textContent=format(high)
+}
+selectTrack()
+$('songs').onclick=()=>{
+  if(busy)return
+  rave=!rave
+  try {localStorage.setItem('pruttdans.låt',rave?'muzz':'baktryck')}catch{}
+  selectTrack()
+  selected=rave?5:0
+  preview()
+  $('songLabel').animate([{scale:1.26},{scale:1}],{duration:260})
+}
 
 let menuEnabled=true
 const playlist=new MenuMusic(music,(index,playing,error)=>{
@@ -56,7 +78,7 @@ $('nextMix').onclick=()=>{
   playlist.play(true)
 }
 
-let selected=0, previewStart=0, startBeat=0
+let selected=rave?5:0, previewStart=0, startBeat=0
 function preview(delta=0) {
   selected=(selected+delta+names.length)%names.length
   $('styleName').textContent=names[selected]
@@ -68,8 +90,8 @@ function preview(delta=0) {
 
 
 function launch(lane,mega=false) {
-  const t=now(), b=beatAt(t)
-  stage.launch(t,lane,mega,atBeat(b+1)-t)
+  const t=now(), b=chart.beatAt(t)
+  stage.launch(t,lane,mega,chart.atBeat(b+1)-t)
 }
 
 const inputs=new Map()
@@ -88,6 +110,7 @@ function up(id,abort=false) {
 
 stage.onPop=(lane,style)=>{
   if(state!=='playing') return
+  dj.clouds++
   music.pop(lane,style)
   launch(lane)
   dancer.pose(now(),{lane:(lane+2)%4,result:'pop'})
@@ -132,6 +155,7 @@ window.addEventListener('blur',()=>{ if(state==='playing') pause() })
 function resize() {
   const layout = stage.resize(state!=='menu',dancer?.dressing)
   dancer?.resize(layout)
+  dj.resize(layout)
   if(state==='menu') {
     const {cx,y,s,w}=layout
     const dx=Math.min(w*.5-32,s*.77,cx-30)
@@ -180,11 +204,11 @@ function menu() {
 $('back').onclick = menu
 $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
-  '<p>Byt dans med pilarna bredvid Chrille. Muzzing 01 och 02 är menymusik. Tryck på Play för att spela Baktryck.</p>'+
+  '<p>Byt låt växlar mellan Hardstyle och Baktryck. Välj dans med pilarna bredvid Chrille. Byt kläder eller ta av näsan under Skins.</p>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
   '<p><b>Lång svans?</b> Håll kvar tills den tar slut för 100 extra poäng. Släpper du tidigare behåller du träffen.</p>'+
-  '<p>Tryck på ett grönt moln för att flyga! Åtta i rad ger en megafjärt och en ny dans.</p>',
+  '<p>Spräck moln för att flyga. Åtta i rad ger en megafjärt och ny dans. Tryck på DJ Dasset för att spola. Det är gratis. Än så länge.</p>',
   'Jag fattar',menu,false)
 $('sound').onclick = () => {
   setSilence(!music.muted)
@@ -232,15 +256,19 @@ function pause() {
 async function play(resume=false) {
   if (busy) return
   busy=true
+  $('skins').disabled=$('songs').disabled=$('play').disabled=true
+  const menuBuffer=playlist.voice?.index===0 ? playlist.voice.source.buffer : null
   playlist.stop()
   $('play').querySelector('span').textContent='Laddar gas…'
   try {
-    await music.unlock()
+    await music.unlock(rave,menuBuffer)
     if (!resume) {
-      chart=song()
+      chart=song(rave)
       round=new Round(chart.notes)
       countIn=-1
       clearTrack()
+      dj.reset()
+      dancer.rave=rave
       dancer.reset(selected)
       pausedAt=0
       updateHUD()
@@ -257,6 +285,7 @@ async function play(resume=false) {
     dialog('Hoppsan','<p>Ljudet kunde inte starta. Tryck på Play igen.</p>','OK',menu,false)
   } finally {
     busy=false
+    $('skins').disabled=$('songs').disabled=$('play').disabled=false
     $('play').querySelector('span').textContent='Play'
   }
 }
@@ -281,10 +310,10 @@ function finish() {
   const record=round.score>high
   if (record) {
     high=round.score
-    try { localStorage.setItem(storageKey,String(high)) } catch {}
+    try { localStorage.setItem(recordKey(),String(high)) } catch {}
   }
   dialog(round.life?'Låten klar!':'Game over',
-    '<b>'+(round.life?'Kalsongerna överlevde!':'Du sket ner dig!')+'</b>'+
+    dj.receipt(round)+
     (record?'<p>Nytt rekord!</p>':'')+'<output>'+format(round.score)+' p</output>'+
     'Hållbonus <b>+'+(round.holds*100)+'</b><br>Bästa combo <b>'+round.bestCombo+'×</b> · Träff <b>'+round.accuracy+'%</b>'+
     '<div class="stats">'+['perfect','good','miss'].map(k=>'<div>'+k.toUpperCase()+'<b>'+round[k]+'</b></div>').join('')+'</div>',
@@ -322,7 +351,8 @@ function feedback(events) {
     if (note.result==='miss') music.miss()
     else {
       if (note.combo && note.combo%8===0) {
-        dancer.switchDance((dancer.style+1)%names.length,t,beatAt(t),Math.round(note.beat)+3)
+        dj.combo(t)
+        dancer.switchDance((dancer.style+1)%names.length,t,chart.beatAt(t),Math.round(note.beat)+3)
         $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
       music.hit(note,note.time-now())
@@ -367,8 +397,8 @@ function tick() {
   const t=now()
   feedback(round.advance(t))
   if (!round.life || t>=chart.duration) { finish(); return 0 }
-  const beat=beatAt(t)
-  const step=atBeat(beat+1)-t
+  const beat=chart.beatAt(t)
+  const step=chart.atBeat(beat+1)-t
   $('progress').style.transform='scaleX('+Math.max(0,t/chart.duration)+')'
   if (countIn<4 && countIn!==Math.max(-1,Math.floor(beat))) {
     countIn=Math.max(-1,Math.floor(beat))
@@ -419,7 +449,8 @@ function frame(ms) {
   const beat=playing?tick():state==='menu' && playlist.beat!==null
     ? playlist.beat-startBeat : (t-previewStart)*2
   if(playing && state!=='playing') return
-  stage.draw(t,beat+4)
+  stage.draw(t,beat+4,playing && rave)
+  if(playing)dj.draw(t,beat,stage.jet,rave)
   $('dance').classList.toggle('inFlight',(stage.jet?.arc??0)>.16)
   dancer?.draw(t,beat,playing?round.combo:0,playing,stage.jet)
 }

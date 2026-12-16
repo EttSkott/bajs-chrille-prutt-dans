@@ -27,6 +27,8 @@ try {
   await page.tap('#skipIntro')
   await page.waitForSelector('#intro',{state:'hidden'})
   await page.waitForSelector('#play:enabled',{timeout:15000})
+  await page.tap('#songs')
+  assert.equal(await page.locator('#songLabel').textContent(),'Baktryck')
   assert.equal(await page.locator('#styleName').textContent(),names[0])
   for(const name of names.slice(1)) {
     await page.tap('#nextStyle')

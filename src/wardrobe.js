@@ -92,7 +92,7 @@ export class Wardrobe {
       const flag=fragment=>part.includes('BC_'+fragment)
       const shirt=name==='Jersey_Albedo'
       const face=name==='Paint_Albedo'
-      if(!face && !shirt && !['PaintWhite','Carmine','Crimson','Denim_Albedo','Silver','Trim','Lace','Jersey','Stitch'].includes(name))return
+      if(!face && !shirt && !['PaintWhite','Kohl','Carmine','Crimson','Denim_Albedo','Silver','Trim','Lace','Jersey','Stitch'].includes(name))return
       const item={mesh,original,name,flag,shirt,face,alt:face?bareFace(mesh):original.clone()}
       if(shirt) {
         const pos=mesh.geometry.attributes.position
@@ -110,6 +110,10 @@ export class Wardrobe {
     for(const {mesh,original,name,flag,shirt,face,alt,uv,printUV} of this.parts) {
       mesh.material=original
       if(name==='Crimson' || name==='Carmine') mesh.visible=clown
+      if(!clown && name==='Kohl' && flag('Eyes')) {
+        alt.color.setRGB(.102,.039,.025)
+        mesh.material=alt
+      }
       if(!clown && (face || name==='PaintWhite')) {
         if(!face) alt.color.setRGB(.47,.19,.12)
         mesh.material=alt

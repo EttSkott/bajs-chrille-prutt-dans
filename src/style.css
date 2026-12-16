@@ -235,7 +235,7 @@ body[data-state=result] #track { visibility:hidden }
 #closetTitle { position:absolute; top:max(10%,calc(var(--top) + 52px)); width:100%; text-align:center; font:clamp(22px,4.8dvh,50px)/1 var(--display);
   color:var(--lime); -webkit-text-stroke:.21em var(--ink); paint-order:stroke fill; transform:rotate(-3deg); text-shadow:0 .13em #8d348f }
 #portrait { position:absolute; width:45%; height:43%; top:21%; left:27%; border-radius:40px }
-#portrait::after { content:'＋'; position:absolute; top:4%; right:-15%; border:1px solid #efe9ffb5;
+#portrait::after { content:'+'; position:absolute; top:4%; right:-15%; border:1px solid #efe9ffb5;
   background:#190934cd; border-radius:50%; font:bold 21px/31px sans-serif; width:31px; height:31px }
 #portrait[aria-pressed=true]::after { content:'−' }
 .dressing #action { bottom:max(var(--bottom),4dvh) }
@@ -263,4 +263,28 @@ body[data-state=result] #track { visibility:hidden }
   #action { gap:16px; bottom:var(--bottom) }
   #play { min-height:50px; font-size:22px }
   .sideAction { height:47px }
+}
+
+@media (orientation:landscape) and (max-height:480px) {
+  #menu.dressing #styleName { left:75%!important; top:44%!important }
+}
+
+#dj { position:absolute; z-index:5; width:var(--size); height:var(--size); touch-action:manipulation;
+  transform-origin:50% 95%; filter:drop-shadow(0 2px 1px #17052677) }
+#dj svg { width:100%; height:100%; stroke:#180929; stroke-width:4; overflow:visible }
+#splash { opacity:0 }
+#shout { position:absolute; width:100%; top:max(calc(var(--top) + 60px),9.5%); text-align:center;
+  text-shadow:0 .13em #09052a; font:clamp(13px,min(4.2vw,2.4dvh),25px)/1.1 var(--display);
+  color:#fbff67; -webkit-text-stroke:.24em #170623; paint-order:stroke fill; transform:rotate(-2deg) }
+#game.quip #dance { opacity:0 }
+#game.quip #shout::before { content:'DJ Dasset'; display:block; font-size:.65em; color:#5afaff; margin-bottom:.2em }
+body:not([data-state=playing]) :is(#dj,#shout) { display:none }
+#details .verdict { color:#baff45; font-size:clamp(15px,2.15dvh,20px); margin:7px auto }
+#details .receipt { color:#eed9ff; margin:.6em 0; font-size:15px }
+@media (min-aspect-ratio:11/10) {
+  #shout { width:50%; top:21% }
+}
+@media (max-height:490px) and (orientation:landscape) {
+  #shout { top:24%; font-size:11px }
+  #game.quip #shout::before { display:none }
 }

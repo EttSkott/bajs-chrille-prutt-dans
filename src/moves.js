@@ -1,6 +1,6 @@
 // Positive X is Chrille's left. Hand coordinates are relative to the shoulder.
 // All styles use the same targets, so they can be crossfaded on the beat.
-export const names=['Muskelfis Muzz','SpongeBob Shuffle','Master Clown Target','Smögen Buss Endurance','Pingis Fulserve']
+export const names=['Muskelfis Muzz','SpongeBob Shuffle','Master Clown Target','Smögen Buss Endurance','Pingis Fulserve','Hakkefis']
 const {sin,cos,PI,max,min}=Math
 const TAU=2*PI
 const clip=x=>max(0,min(1,x))
@@ -209,7 +209,56 @@ function serve(b) {
   return p
 }
 
-const dances=[muzz,shuffle,clown,bus,serve]
+// Hakken: stomps on the quarter notes, scissor kicks between them.
+// The elbows counter the loose hips. Double punches on counts 7 and 8.
+function hakken(b) {
+  const p=base(b), swing=sin(PI*b), lift=swing*swing
+  const stamp=max(0,cos(TAU*b))**3
+  const fists=ease((b-5.45)/.55)*(1-ease((b-7.5)/.5))
+  const roll=sin(2*TAU*(b-.06))
+  const steer=sin(PI*b/2)
+  p.x=.115*steer-.058*swing
+  p.z=-.064*stamp
+  p.down=.13+.135*stamp-.04*lift
+  p.turn=.46*steer
+  p.hip=.21*swing
+  p.twist=.43*swing
+  p.yaw=-.63*swing
+  p.lean=-.17*steer
+  p.bend=.16+.24*stamp-.28*lift
+  p.nod=.085+.34*cos(TAU*(b-.08))
+  p.look=-.44*steer+.36*swing
+  p.tilt=.18*steer
+  p.scale=1+.046*lift-.055*stamp
+  p.jump=lift*(.093+.081*fists)
+  for(const d of sides) {
+    const front=max(0,swing*d), rear=max(0,-swing*d)
+    p.legs[d]=foot(.20+d*.115*steer+.072*lift,.33*front+.24*rear,
+      .49*front-.39*rear,.34+.21*front,.83*rear-.52*front)
+    const drive=-d*sin(PI*(b+.13))
+    p.arms[d]=hand(.14-.17*drive,.02+.3*drive,.28+.16*drive,.73,.96)
+    mix(p.arms[d],hand(.11,.18+.21*d*roll,.23-.13*d*roll,.81,.97),fists)
+  }
+  return p
+}
+
+export function crowdDrop(p,beat) {
+  // At the two bass drops, switch to a unison stomp no matter which
+  // dance the player has unlocked. A held gas cloud can still take off.
+  for(const start of [40,135]) {
+    const b=beat-start
+    if(b<-.75 || b>=6) continue
+    const weight=ease((b+.75)/.7)*(1-ease((b-5.35)/.65))
+    const q=hakken(b)
+    const brace=max(0,-sin(PI*b))*ease(-b/.4)
+    q.down+=brace*.18
+    q.bend+=brace*.34
+    q.jump*=1-brace
+    mix(p,q,weight)
+  }
+}
+
+const dances=[muzz,shuffle,clown,bus,serve,hakken]
 export function choreography(beat,style,previous=null) {
   const pose=dances[style]((beat%8+8)%8)
   if(previous) mix(pose,previous.pose,1-ease(previous.age/.22))

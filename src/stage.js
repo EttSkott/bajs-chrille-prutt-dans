@@ -160,6 +160,48 @@ function backdrop(g,{w,h,cx,y,s,wide}) {
   oval(g,cx,y+.01*s,s*.288,.042*s,'#1a063594')
 }
 
+// Two bass drops share the note clock. The light fan opens on the
+// downbeat. Heart-print briefs join the confetti, behind the play area.
+function drop(g,{cx,y,s},beat) {
+  const phase=beat-(beat>=135?135:40)
+  if(phase<0 || phase>8)return
+  const p=Math.min(1,(8-phase)/2)
+  const kick=(1-phase%1)**3
+  g.save()
+  for(const d of [-1,1]) {
+    const x=cx+d*.49*s
+    for(let i=0;i<5;i++) {
+      const r=x+d*(i*.29-.74+Math.sin(phase*1.5)*.4)*s
+      path(g,[[x,y],[r-.025*s,y-1.11*s],[r+.04*s,y-1.11*s]])
+      g.globalAlpha=p*(.16+.32*kick)
+      fill(g,i%2?'#a6ff2b':'#6dffff')
+    }
+    g.globalAlpha=p
+    oval(g,cx,y,s*(.42+.2*kick),s*(.075+.05*kick),null,'#fbff94',s*.015)
+    for(let i=0;i<4;i++) {
+      const a=phase-i*.54
+      if(a<0 || a>3.64)continue
+      const rise=a*(1.17-.33*a)
+      g.save()
+      g.translate(cx+d*s*(.08+a*(.13+.024*i)),y-s*(.21+rise))
+      g.rotate(d*(a*2.7+i))
+      g.scale(s*.057,s*.057)
+      g.globalAlpha=Math.min(1,(3.64-a)*2)
+      path(g,[[-1.28,-.85],[1.28,-.85],[1.11,.05],[.45,.35],[.36,.8],[-.36,.8],[-.45,.35],[-1.11,.05]])
+      g.closePath()
+      fill(g,i%2?'#fff5fb':'#a2f6ff')
+      stroke(g,dark,.13)
+      g.fillStyle='#ff2266'
+      g.fillRect(-1.22,-.66,2.44,.15)
+      for(const h of [-1,1]) oval(g,h*.18,-.086,.235,.22,'#ff2266')
+      path(g,[[-.39,-.06],[.39,-.06],[0,.40]])
+      fill(g,'#ff2266')
+      g.restore()
+    }
+  }
+  g.restore()
+}
+
 export class Stage {
   constructor() {
     this.base=document.querySelector('#venue')
@@ -274,7 +316,7 @@ export class Stage {
     this.particles.push(cloud)
   }
 
-  draw(t,beat) {
+  draw(t,beat,rave=false) {
     const {w,h,cx,y,s,wide}=this.layout
     const g=this.fx.getContext('2d')
     g.clearRect(0,0,w,h)
@@ -310,6 +352,7 @@ export class Stage {
       g.fillRect(-s*.007,-s*.014,s*.014,s*(.017+.018*Math.sin(a)))
       g.restore()
     }
+    if(rave) drop(g,this.layout,beat-4)
     this.fly(g,t)
     this.particles=this.particles.filter(p=>{
       if(t-p.t<1.38) return true
@@ -406,7 +449,7 @@ export class Stage {
     g.strokeStyle='#200b2f'
     g.fillStyle='#fffdd8'
     const word=[['FLEX!','MÖK!','BÄNG!','PUMP!'],['BRÖÖT!','PLÖPP!','FJONG!','PRRRT!'],['HONK!','SPLATT!','PRÖÖ!','PÖFF!'],
-      ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!']][style][lane]
+      ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!'],['BÖNK!','BAJS!','DUNS!','BRÖL!']][style][lane]
     g.strokeText(word,0,0)
     g.fillText(word,0,0)
     if (f>.23) {

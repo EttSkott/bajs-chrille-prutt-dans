@@ -69,3 +69,25 @@ test('release is optional and a tail can award the bonus only once',()=>{
   round.advance(6.7)
   assert.deepEqual([round.score,round.holds,round.combo,round.held.size],[500,2,3,0])
 })
+
+test('Hardstyle has a playable two-thumb chart and shares its beat grid with both drops',()=>{
+  const chart=song(true)
+  const {notes,atBeat,beatAt}=chart
+  assert.equal(notes.length,112)
+  assert.equal(notes.filter(n=>n.end).length,7)
+  assert.equal(notes.filter((n,i)=>notes[i-1]?.time===n.time).length,12)
+  assert.equal(atBeat(40),16.494)
+  assert.equal(atBeat(135),54.495)
+  assert.ok(notes.at(-1).time+.26<chart.duration)
+  const game=new Round(notes), available=[0,0,0,0]
+  for(const n of notes) {
+    assert.ok(Math.abs(beatAt(n.time)-n.beat)<.00001)
+    assert.ok(n.time>=available[n.lane])
+    available[n.lane]=(n.end??n.time)+.32
+    game.hit(n.lane,n.time)
+  }
+  game.advance(chart.duration)
+  assert.equal(game.score,39500)
+  assert.equal(game.holds,7)
+  assert.equal(game.miss,0)
+})

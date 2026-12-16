@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { Wardrobe } from './wardrobe.js'
 import { Rig } from './rig.js'
-import { choreography, accent, airborne } from './moves.js'
+import { choreography, accent, airborne, crowdDrop } from './moves.js'
 
 export class Dancer {
   constructor(canvas) {
@@ -71,14 +71,15 @@ export class Dancer {
       this.body.rotation.set(0,.29*Math.sin(t*1.6),0)
       this.body.position.set(0,0,0)
       this.body.scale.setScalar(1)
-      this.camera.position.set(0,1.62,this.closeup?1.54:4.83)
-      this.camera.lookAt(0,this.closeup?1.665:1.02,0)
+      this.camera.position.set(0,1.62,this.closeup?1.54:5.54)
+      this.camera.lookAt(0,this.closeup?1.665:.917,0)
       this.renderer.render(this.scene,this.camera)
       return
     }
     if(!playing || (this.transition && t-this.transition.start>=.22)) this.transition=null
     if(this.transition) this.transition.age=t-this.transition.start
     const p=choreography(beat-this.firstBeat,this.style,this.transition)
+    if(playing && this.rave) crowdDrop(p,beat)
     const k=playing?accent(p,this.event,t,this.style,jet):0
     if(jet) airborne(p,jet)
 
