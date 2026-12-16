@@ -166,7 +166,7 @@ export class Band {
   pop(lane,style) {
     if(!this.bus) return
     this.duck(.18,.37)
-    this.voice('cloud',lanes[(lane+1+style)%4],[.86,1.11,.94,1.16][lane],.87)
+    this.voice('cloud',lanes[(lane+Math.max(1,style))%4],[.86,1.11,.94,1.16][lane]*(style===0?.85:1),.87)
   }
 
   miss() {

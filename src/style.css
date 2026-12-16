@@ -168,3 +168,14 @@ body[data-state=result] #track { visibility:hidden }
 .held .tail { filter:brightness(1.25) }
 .held svg { visibility:hidden }
 #panel { touch-action:pan-y }
+
+#styles { position:absolute; transform:translate(-50%,-50%); display:flex; justify-content:space-between }
+#styles .circle { width:46px; height:46px; border-color:#53efff; background:#1b093df2; box-shadow:0 4px #130626,0 0 13px #37eeff66 }
+#styles #nextStyle { border-color:#ff66b7; box-shadow:0 4px #130626,0 0 13px #ff319c66 }
+#styles svg { stroke-width:3.5; width:27px; height:27px }
+#styleName { position:absolute; color:#fff9b3; font:clamp(12px,min(3.9vw,2.1dvh),23px)/1.2 var(--display);
+  white-space:nowrap; transform:translate(-50%,-50%) rotate(-2deg);
+  -webkit-text-stroke:.24em var(--ink); paint-order:stroke fill; text-shadow:0 .13em var(--ink) }
+@media (max-height:480px) and (orientation:landscape) {
+  #menu #styleName { top:89%!important }
+}

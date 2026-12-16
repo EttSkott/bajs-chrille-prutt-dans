@@ -4,6 +4,8 @@ const vec = (x=0,y=0,z=0)=>new Vector3(x,y,z)
 const rot = (x=0,y=0,z=0)=>new Quaternion().setFromEuler(new Euler(x,y,z,'YXZ'))
 const inverse = q=>q.clone().invert()
 const identity = rot()
+const fingerAxis=vec(1,0,0)
+const curl=new Quaternion()
 
 // All targets are in model space. Solve in bind coordinates, then convert the
 // rotations back to the local axes Blender chose for each bone.
@@ -26,6 +28,18 @@ export class Rig {
     }
     const pelvis=this.bones.pelvis
     this.center = pelvis.bone.position.clone()
+    this.digits={L:[],R:[]}
+    for(const suffix of ['L','R']) {
+      for(const finger of ['index','middle','ring','little','thumb']) {
+        for(let i=1;i<=3;i++) {
+          const joint=this.bones[finger+'0'+i+suffix]
+          if(!joint) continue
+          const amount=finger==='thumb'?.23:[0,.69,.97,.55][i]
+          this.digits[suffix].push({bone:joint.bone,bind:joint.bone.quaternion.clone(),
+            amount,index:finger==='index'})
+        }
+      }
+    }
   }
 
   place(name,delta) {
@@ -68,19 +82,23 @@ export class Rig {
     this.place('spine001',hip.rotation.clone().slerp(torso,.72))
     this.place('chest',torso)
     this.place('neck',rot(p.bend*.72,p.yaw*.7,p.lean*.8))
-    this.place('head',rot(p.nod,p.look,p.lean*.45))
+    this.place('head',rot(p.nod,p.look,p.lean*.45+p.tilt))
     for (const [d,suffix] of [[-1,'R'],[1,'L']]) {
       const leg=p.legs[d], arm=p.arms[d]
       const ankle=vec(d*leg.width,.159+leg.up,leg.kick)
       this.limb('thigh'+suffix,'shin'+suffix,'foot'+suffix,
-        ankle,vec(d*leg.splay,0,1),rot(leg.toe,d*leg.splay*.65,0))
+        ankle,vec(d*leg.splay,0,1),rot(leg.toe,d*leg.splay*.65+leg.swivel,0))
       this.place('clavicle'+suffix,torso)
       const shoulder=this.bones['clavicle'+suffix].pos.clone()
         .add(this.bones['upper_arm'+suffix].offset.clone().applyQuaternion(torso))
       const wrist=vec(d*arm.out,arm.height,arm.front)
         .applyQuaternion(rot(p.bend*.55,p.yaw,p.lean)).add(shoulder)
       this.limb('upper_arm'+suffix,'forearm'+suffix,'hand'+suffix,
-        wrist,vec(d*.85,-.75,-.65).applyQuaternion(torso))
+        wrist,vec(d,-.83+arm.elbow*.92,-.68+.46*arm.elbow).applyQuaternion(torso))
+      for(const {bone,bind,amount,index} of this.digits[suffix]) {
+        const closing=arm.grip*(index?1-arm.point:1)
+        bone.quaternion.copy(bind).multiply(curl.setFromAxisAngle(fingerAxis,-amount*closing))
+      }
     }
   }
 }

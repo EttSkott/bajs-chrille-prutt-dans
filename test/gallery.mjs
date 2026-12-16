@@ -25,6 +25,14 @@ try {
   })
   await page.goto('http://127.0.0.1:4173/')
   await page.waitForSelector('#play:enabled',{timeout:15000})
+  assert.equal(await page.locator('#styleName').textContent(),names[0])
+  for(const name of names.slice(1)) {
+    await page.tap('#nextStyle')
+    assert.equal(await page.locator('#styleName').textContent(),name)
+  }
+  await page.locator('#nextStyle').focus()
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('#styleName').textContent(),names[0])
   await page.tap('#sound')
   await page.tap('#play')
   await page.waitForSelector('body[data-state=playing]',{timeout:8000})
@@ -34,7 +42,7 @@ try {
     if(process.env.REVIEW_FRAMES) console.log('SHOT_'+label+'\n'+jpg.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
   }
   let previous=0
-  for(const n of [5,8,9,11,18,25,chart.notes.length]) {
+  for(const n of [5,8,9,11,18,25,33,40,chart.notes.length]) {
     const notes=chart.notes.slice(previous,n)
     const result=await page.evaluate(async notes=>{
       for(const note of notes) {
@@ -60,7 +68,7 @@ try {
       await new Promise(requestAnimationFrame)
       return [document.querySelector('#dance').textContent,document.querySelector('#combo').textContent]
     },notes)
-    assert.deepEqual(result,[names[Math.floor(n/8)%4],n+'×'])
+    assert.deepEqual(result,[names[Math.floor(n/8)%names.length],n+'×'])
     if(n<chart.notes.length) {
       await page.waitForTimeout(85)
       await capture('combo-'+n)
@@ -88,5 +96,5 @@ try {
   assert.equal(await page.locator('#heading').textContent(),'Låten klar!')
   assert.equal(await page.locator('.note').count(),0)
   assert.deepEqual(errors,[])
-  console.log('Passed full chart, all four unlocks and empty track on win')
+  console.log('Passed full chart, all dances and empty track on win')
 } finally { await browser.close(); await server.close() }
