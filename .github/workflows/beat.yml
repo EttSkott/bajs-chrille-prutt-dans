@@ -1,0 +1,20 @@
+name: Measure the Suno beat grid
+on:
+  push:
+    branches: [audio-grid-research]
+permissions:
+  contents: read
+jobs:
+  rhythm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install numpy soundfile
+      - run: |
+          python - <<'PY'
+          import soundfile as sf
+          x,sr=sf.read('public/audio/baktryck.mp3')
+          print(sr,x.shape)
+          sf.write('track.wav',x[::3].mean(axis=1),sr//3)
+          PY
+          python probe.py
