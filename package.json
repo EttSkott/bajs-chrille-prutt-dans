@@ -1,0 +1,27 @@
+{
+  "name": "bajs-chrille-prutt-dans",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare": "node scripts/assets.mjs",
+    "predev": "node scripts/assets.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/assets.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/round.test.js",
+    "test:browser": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource/bungee": "5.2.6",
+    "@fontsource/nunito-sans": "5.2.6"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "fflate": "0.8.2",
+    "sharp": "0.34.3",
+    "playwright": "1.56.1"
+  }
+}

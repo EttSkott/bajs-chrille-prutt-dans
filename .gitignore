@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/model/
+public/icon-*.png
+test-output/
+*.log
+.DS_Store
