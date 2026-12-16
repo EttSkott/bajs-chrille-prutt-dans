@@ -17,4 +17,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install chromium --only-shell
-      - run: REVIEW_FRAMES=1 node test/gallery.mjs
+      - run: node mix.mjs
