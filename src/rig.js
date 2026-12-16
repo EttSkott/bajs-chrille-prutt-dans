@@ -74,8 +74,13 @@ export class Rig {
     const first=axis.clone().multiplyScalar(along).addScaledVector(pole,out)
     const second=axis.multiplyScalar(length).sub(first)
     const orient=(rest,to)=>new Quaternion().setFromUnitVectors(rest.clone().normalize(),to.normalize())
-    this.place(a,orient(B.offset,first))
-    this.place(b,orient(C.offset,second))
+    const upper=orient(B.offset,first)
+    this.place(a,upper)
+    // Let the forearm follow the upper arm before bending the elbow.
+    // Rotating directly from bind pose can flip the wrist on cross-body hooks.
+    const lower=endRotation ? orient(C.offset,second) :
+      orient(C.offset.clone().applyQuaternion(upper),second).multiply(upper)
+    this.place(b,lower)
     this.place(c,endRotation ?? this.bones[b].rotation)
   }
 
@@ -95,9 +100,13 @@ export class Rig {
       const ankle=vec(d*leg.width,.159+leg.up,leg.kick)
       this.limb('thigh'+suffix,'shin'+suffix,'foot'+suffix,
         ankle,vec(d*leg.splay,0,1),rot(leg.toe,d*leg.splay*.65+leg.swivel,0))
-      this.place('clavicle'+suffix,torso)
+      // Raise the collarbone on a high reach and roll it forward for a punch.
+      const lift=Math.max(-.07,arm.height*.66)
+      const reach=.62*(arm.front-.12)
+      const clavicle=torso.clone().multiply(rot(0,-d*reach,d*lift))
+      this.place('clavicle'+suffix,clavicle)
       const shoulder=this.bones['clavicle'+suffix].pos.clone()
-        .add(this.bones['upper_arm'+suffix].offset.clone().applyQuaternion(torso))
+        .add(this.bones['upper_arm'+suffix].offset.clone().applyQuaternion(clavicle))
       const wrist=vec(d*arm.out,arm.height,arm.front)
         .applyQuaternion(rot(p.bend*.55,p.yaw,p.lean)).add(shoulder)
       this.limb('upper_arm'+suffix,'forearm'+suffix,'hand'+suffix,

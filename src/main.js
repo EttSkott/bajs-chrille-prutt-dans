@@ -4,7 +4,7 @@ import { MenuMusic } from './menu-music.js'
 import { startIntro } from './intro.js'
 import { Band } from './band.js'
 import { Dancer } from './dancer.js'
-import { names } from './moves.js'
+import { names, hardstyleStart } from './moves.js'
 import { Stage } from './stage.js'
 import { song } from './song.js'
 import { Round } from './round.js'
@@ -37,7 +37,7 @@ $('songs').onclick=()=>{
   rave=!rave
   try {localStorage.setItem('pruttdans.låt',rave?'muzz':'baktryck')}catch{}
   selectTrack()
-  selected=rave?names.length-1:0
+  selected=rave?hardstyleStart:0
   preview()
   $('songLabel').animate([{scale:1.26},{scale:1}],{duration:260})
 }
@@ -78,7 +78,7 @@ $('nextMix').onclick=()=>{
   playlist.play(true)
 }
 
-let selected=rave?names.length-1:0, previewStart=0, startBeat=0
+let selected=rave?hardstyleStart:0, previewStart=0, startBeat=0
 function preview(delta=0) {
   selected=(selected+delta+names.length)%names.length
   $('styleName').textContent=names[selected]

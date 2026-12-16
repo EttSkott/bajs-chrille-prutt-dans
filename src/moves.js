@@ -1,6 +1,8 @@
 // Positive X is Chrille's left. Hand coordinates are relative to the shoulder.
 // All styles use the same targets, so they can be crossfaded on the beat.
-export const names=['Muskelfis Muzz','SpongeBob Shuffle','Master Clown Target','Smögen Buss Endurance','Pingis Fulserve','Hakkefis']
+export const names=['Muskelfis Muzz','SpongeBob Shuffle','Master Clown Target','Smögen Buss Endurance','Pingis Fulserve',
+  'Hakkefis','Mirin’ Muzz','Running Man','Liquid Lock','Jumpstyle','Melbourne Shuffle']
+export const hardstyleStart=names.indexOf('Hakkefis')
 const {sin,cos,PI,max,min}=Math
 const TAU=2*PI
 const clip=x=>max(0,min(1,x))
@@ -258,7 +260,168 @@ export function crowdDrop(p,beat) {
   }
 }
 
-const dances=[muzz,shuffle,clown,bus,serve,hakken]
+// 1–4: each punch traces a loop from the ribs to the opposite shoulder.
+// 5–6: both fists windmill. 7–8: hold a wide archer pose, then release.
+function mirin(b) {
+  const p=base(b), drive=snap(cos(PI*(b-.12)))
+  const pop=max(0,cos(TAU*(b-.025)))**2
+  const whirl=ease((b-3.42)/.55)*(1-ease((b-5.46)/.51))
+  const flex=ease((b-5.46)/.52)*(1-ease((b-7.45)/.55))
+  const hit=max(0,cos(TAU*(b-.11)))**4
+  p.x=.067*drive
+  p.down=.202+.037*sin(TAU*b)-.082*pop
+  p.twist=-.16*drive
+  p.hip=.11*drive
+  p.yaw=.61*drive
+  p.bend=.215-.45*pop
+  p.lean=-.18*drive
+  p.look=-.45*drive
+  p.nod=.16+.34*cos(TAU*(b-.13))
+  p.tilt=.115*drive
+  mix(p,{turn:-.38,lean:-.22,hip:.18,twist:.27,x:.078,yaw:-.29,
+    down:.138-.045*hit,bend:-.17-.09*hit,look:1.04,nod:-.18+.16*hit,tilt:.23},flex)
+  for(const d of sides) {
+    const lift=.5+.5*d*drive, hook=d*sin(PI*(b-.12))
+    p.legs[d]=foot(.274,0,.052*d,.46)
+    const a=hand(.265-.41*lift+.085*hook,-.285+.49*lift+.153*hook,
+      .165+.19*lift-.089*hook,.75+.21*lift,.98)
+    const w=TAU*(b-.08)+d*PI/2
+    mix(a,hand(.126+.22*cos(w),.05+.278*sin(w),.3-.076*cos(w),.86,.94),whirl)
+    mix(a,d<0?hand(.184,.207+.049*hit,.069,1,.99):
+      hand(.406,.303+.024*hit,.14,.12,.87,1),flex)
+    p.arms[d]=a
+  }
+  return p
+}
+
+// A shoe skates backwards for one whole count, then the heel folds up
+// before the knee travels forward. The two boots are a beat apart.
+function runningMan(b) {
+  const p=base(b), lead=cos(PI*b), step=sin(PI*b)**2
+  const side=snap(cos(PI*b/4)), pump=-cos(PI*(b-.11))
+  p.turn=.83*side
+  p.x=.14*sin(PI*b/4)+.051*lead
+  p.down=.167-.098*step
+  p.jump=.045*step
+  p.hip=.112*lead
+  p.twist=.19*lead
+  p.yaw=-.38*lead
+  p.bend=.21+.12*cos(TAU*(b-.08))
+  p.lean=.097*lead
+  p.look=-.59*side+.26*lead
+  p.nod=.115+.23*cos(TAU*(b-.14))
+  for(const d of sides) {
+    const t=(b+(d<0?1:0))%2, carry=max(0,t-1)
+    const knee=sin(PI*carry)**2
+    const ankle=t<=1 ? .285-.585*(.28*t+.72*ease(t)) :
+      -.30+.585*ease(carry)-.165*sin(TAU*carry)
+    p.legs[d]=foot(.172+d*.14*sin(PI*b/4),.401*knee,ankle,.18,
+      knee*(.42+.59*cos(PI*carry)))
+    const reach=.5+.5*d*pump
+    p.arms[d]=hand(.19-.25*reach,-.245+.379*reach-.102*step,
+      -.238+.60*reach,.26+.36*reach,.94)
+  }
+  return p
+}
+
+// A wave passes through the elbows and wrists. Freeze the diagonal
+// frame, reverse on the snare, then shoot each arm out to the side.
+function liquid(b) {
+  const p=base(b), sway=snap(cos(PI*b/2))
+  const lock=ease((b-3.54)/.46)*(1-ease((b-7.38)/.62))
+  const flip=2*ease(.5+1.18*cos(PI*b))-1
+  const fan=ease((b-5.54)/.46)
+  const pulse=max(0,cos(TAU*b))**3
+  p.x=.103*sway
+  p.hip=.17*sway
+  p.twist=.23*sin(PI*b/2)
+  p.down=.15+.063*pulse
+  p.lean=-.26*sway
+  p.bend=.12-.14*pulse
+  p.yaw=-.32*sway
+  p.look=.46*sway-.22*lock*flip
+  p.tilt=.22*sin(PI*(b-.14)/2)
+  p.nod=.085+.17*cos(TAU*(b-.09))
+  for(const d of sides) {
+    p.legs[d]=foot(.255,0,0,.4)
+    const w=PI*b-1.12*d
+    const wrist=hand(.22+.19*cos(w),.335*sin(w),
+      .22-.084*cos(w),.5+.43*sin(w+.88),.08)
+    const high=.5-.5*d*flip
+    const box=hand(.2-.28*high,-.29+.58*high,.245,.95,.08)
+    mix(box,hand(-.06+.51*high,-.195+.31*high,
+      .335-.215*high,.82-.62*high,.08,high),fan)
+    p.arms[d]=mix(wrist,box,lock)
+  }
+  return p
+}
+
+// Two alternating kicks, a heel flick and a wide star jump. Face the
+// opposite corner for the second half. Bend both knees before takeoff.
+function jumper(b) {
+  const p=base(b), count=Math.floor(b), t=b-count, step=count%4
+  const lead=(count%2?-1:1)*(b<4?1:-1)
+  const kick=sin(PI*t)**2
+  const air=max(0,1-((t-.52)/.421)**2)**1.4
+  const star=step===3?kick:0
+  const heel=step===2?kick:0
+  const heading=snap(sin(PI*b/4))
+  p.turn=heading*1.03
+  p.jump=air*(.151+.102*star)
+  p.down=.21-.136*kick+.027*sin(TAU*t)
+  p.scale=.95+.093*air
+  p.x=.12*heading
+  p.bend=.24-.48*kick+.45*heel
+  p.lean=-.165*lead*kick
+  p.yaw=-.38*lead*kick
+  p.twist=.24*lead*kick
+  p.look=-.78*heading+.19*lead*kick
+  p.nod=.15+.24*cos(TAU*(b-.11))
+  for(const d of sides) {
+    const forward=d===lead
+    const k=step===2 ? (forward?-.55:.14) : (forward?.657:-.39)
+    const z=step===3?0:k*kick
+    const up=kick*(step===3?.24:step===2&&forward?.54:forward?.42:.32)
+    p.legs[d]=foot(.193+.41*star+d*p.x,up,z,.28+.28*star,-.98*z)
+    const a=d*lead*kick
+    p.arms[d]=hand(.229+.168*star,-.23+.206*kick-.325*a+.302*star,
+      .154-.293*a,.57,.88)
+  }
+  return p
+}
+
+// Melbourne T-step. Pivot the supporting boot on its toe or heel.
+// The free leg taps out, tucks and switches jobs when travel reverses.
+function melbourne(b) {
+  const p=base(b), travel=sin(PI*b/2), direction=cos(PI*b/2)
+  const shift=.274*travel, step=sin(PI*b)**2
+  const sweep=sin(PI*b/4)
+  p.x=shift
+  p.down=.187-.07*step
+  p.twist=-.32*direction
+  p.yaw=.49*direction
+  p.lean=-.195*travel
+  p.hip=.13*direction
+  p.turn=.37*sweep
+  p.look=.73*direction-.34*sweep
+  p.nod=.106+.23*cos(TAU*(b-.1))
+  for(const d of sides) {
+    const tap=ease(.5+1.6*d*direction)
+    const pivot=sin(TAU*b)
+    const toe=.42*pivot
+    const ground=max(0,(toe>0?.15:-.095)*sin(toe)-.159*(1-cos(toe)))
+    const free=step*tap
+    p.legs[d]=foot(.192+d*shift+.075*pivot*(1-tap)+.172*free,
+      ground*(1-tap)+.298*free,.296*free*sweep,.26,
+      toe*(1-tap)-.44*free*sweep,.56*pivot*(1-tap))
+    const row=d*sin(PI*(b-.16)/2)
+    p.arms[d]=hand(.19-.227*row,-.118+.318*row+.105*sin(TAU*b),
+      .16+.195*row,.57,.53,.42*step)
+  }
+  return p
+}
+
+const dances=[muzz,shuffle,clown,bus,serve,hakken,mirin,runningMan,liquid,jumper,melbourne]
 export function choreography(beat,style,previous=null) {
   const pose=dances[style]((beat%8+8)%8)
   if(previous) mix(pose,previous.pose,1-ease(previous.age/.22))
@@ -268,7 +431,7 @@ export function choreography(beat,style,previous=null) {
 export function accent(p,event,t,style,jet) {
   const age=t-event.t
   if (age<0 || age>.33) return 0
-  const k=(.21+.79*ease(age/.075))*(1-ease((age-.092)/.235))*(1-.83*(jet?.air??0))
+  const k=(.14+.86*ease(age/.083))*(1-ease((age-.092)/.228))*(1-.83*(jet?.air??0))
   if (event.miss) {
     mix(p,{down:.25,bend:.52,nod:.96,look:.48*sin(age*23),yaw:0,lean:0,jump:0},k)
     for (const d of [-1,1]) mix(p.arms[d],hand(.11,-.48,.06),k)

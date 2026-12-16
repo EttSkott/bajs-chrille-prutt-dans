@@ -416,6 +416,11 @@ export class Stage {
       if(style===1) dy=dy*.65+f*.08*s
       if(style===3) { dx=side*s*(i/15-.24); dy=s*.06*Math.sin(i+f*14) }
       if(style===4) dy-=Math.abs(Math.sin(i+f*10))*s*.12
+      if(style===6) {dx*=.96+.36*Math.sin(17*f);dy*=.71+.28*Math.cos(17*f)}
+      if(style===7) {dx+=side*(i/8-.5)*s*.31;dy*=.57}
+      if(style===8) {dx+=s*.05*Math.sin(4*a+f*10);dy*=1.24}
+      if(style===9) dy-=s*.084*Math.abs(Math.sin(f*13+i*2))
+      if(style===10) {dx*=1.27;dy+=s*.063*Math.cos(2*a-f*12)}
       const radius=s*(.013+.011*(i%3))
       oval(g,x+dx,py+dy,radius,radius,i%2?green:'#efff76',edge,2)
     }
@@ -449,7 +454,10 @@ export class Stage {
     g.strokeStyle='#200b2f'
     g.fillStyle='#fffdd8'
     const word=[['FLEX!','MÖK!','BÄNG!','PUMP!'],['BRÖÖT!','PLÖPP!','FJONG!','PRRRT!'],['HONK!','SPLATT!','PRÖÖ!','PÖFF!'],
-      ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!'],['BÖNK!','BAJS!','DUNS!','BRÖL!']][style][lane]
+      ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!'],['BÖNK!','BAJS!','DUNS!','BRÖL!'],
+      ['PUMP!','BÄNG!','GYM!','FLEX!'],['SPRUT!','RUS!','FLÅS!','PRRT!'],
+      ['SLURP!','BLUBB!','PYS!','SKVAL!'],['DUNS!','BOFF!','HOPP!','DUNK!'],
+      ['HALT!','GLID!','WOO!','FJUTT!']][style][lane]
     g.strokeText(word,0,0)
     g.fillText(word,0,0)
     if (f>.23) {

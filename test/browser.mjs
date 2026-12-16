@@ -91,7 +91,7 @@ async function run(engine) {
     const current=await page.locator('#styleName').textContent()
     assert.equal(current,'Muskelfis Muzz')
     await page.tap('#previousStyle')
-    assert.equal(await page.locator('#styleName').textContent(),'Hakkefis')
+    assert.equal(await page.locator('#styleName').textContent(),'Melbourne Shuffle')
     await page.locator('#nextStyle').focus()
     await page.keyboard.press('Enter')
     assert.equal(await page.locator('#styleName').textContent(),current)
