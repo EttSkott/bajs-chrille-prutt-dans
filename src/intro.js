@@ -38,6 +38,14 @@ function city(g,w,h,t,floor) {
     g.fillRect(x,y,1,1)
     if(i%11===1) {g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
   }
+  for(let i=0;i<3;i++) {
+    const x=round(((t*.36+i*.31)%1)*w*1.6)-32
+    const y=round(.054*h+(i+1)*.025*h+x*.13)
+    for(let j=0;j<20;j++) {
+      g.fillStyle=j===0?white:j<6?ice:'#7160b2'
+      g.fillRect(x-2*j,y-round(j*.42),2,1)
+    }
+  }
   const r=min(64,round(h*.176))
   for(let j=-r;j<=r;j++) {
     if(j>-18 && (j+18)%7<2)continue
@@ -136,9 +144,12 @@ function impact(g,t,x,y) {
     g.fillRect(dx-size/2,dy-size/2,size,size)
   }
   g.save()
-  g.translate(x,y-10-t*45);g.rotate(-.15)
+  g.translate(x,y-40-t*42);g.rotate(-.15)
   g.globalAlpha=clip((1-p)*3)
-  for(let d=-2;d<=2;d++) label(g,'POFF!',d,2,2,ink)
+  for(let d=-2;d<=2;d++) {
+    label(g,'POFF!',d,2,2,ink)
+    label(g,'POFF!',d,-1,2,ink)
+  }
   label(g,'POFF!',0,0,2,white,lime)
   g.restore()
 }
@@ -163,8 +174,8 @@ export function drawIntro(canvas,s,t,loaded) {
   g.fillRect(x-25,floor-1,50,4)
   if(hit<.6) {
     const age=max(0,hit)
-    const hx=mid+29+round(age*225+enter*93)
-    const hy=floor-28-round(12*(.5+.5*cos(hit*10))+205*age-155*age*age)
+    const hx=mid+29+round(age*188+enter*93)
+    const hy=floor-28-round(12*(.5+.5*cos(hit*10))+249*age-158*age*age)
     if(hit<0)g.fillRect(hx-13,floor,26,2)
     head(g,s,hit,hx,hy)
   }
