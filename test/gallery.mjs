@@ -24,6 +24,8 @@ try {
     }
   })
   await page.goto('http://127.0.0.1:4173/')
+  await page.tap('#skipIntro')
+  await page.waitForSelector('#intro',{state:'hidden'})
   await page.waitForSelector('#play:enabled',{timeout:15000})
   assert.equal(await page.locator('#styleName').textContent(),names[0])
   for(const name of names.slice(1)) {

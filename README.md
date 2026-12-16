@@ -4,9 +4,17 @@
 
 Ett svenskt rytmspel med Three.js, Vite och Web Audio. Ingen backend, inloggning eller extern musik behövs. Allt som besökaren hämtar ligger på samma statiska webbplats. Rekordet sparas i webbläsarens localStorage per enhet och webbadress.
 
+## Intro och menymusik
+
+<img src="docs/tictic.webp" alt="AI-ledaren i mörk hoodie sparkar bort Chrilles clownhuvud. Kameran zoomar in på TicTic Leadprogrammer INC." width="240">
+
+Introt ritas direkt i webbläsaren medan modellen och ljuden laddas. Tryck på **Hoppa över** eller använd Enter, mellanslag eller Escape för att gå till menyn direkt. Föredrar du minskad rörelse visar spelet en stillbild med eftertexten.
+
+Tryck på **Muzzing 01** för att spela eller pausa. Knappen till höger byter mix. Menymusiken kan också börja när du hoppar över introt eller väljer dans. De två versionerna av *Muzzing at 145 (Seamless Loop)* ligger i [muzz-1.mp3](public/audio/muzz-1.mp3) och [muzz-2.mp3](public/audio/muzz-2.mp3). De spelas i originalhastighet och avlöser varandra med en kort övertoning. **Play** tonar ut menymusiken och startar spelrundan med Baktryck.
+
 ## Spela
 
-Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Först ut är **Muskelfis Muzz**. Tryck på Play för att starta ljudet. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Först ut är **Muskelfis Muzz**. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
 
 Suno-låten **Bajs Chrille Prutt Dans** är cirka 94 sekunder lång med 178 noter, varav nio hållnoter. Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
 
@@ -63,7 +71,9 @@ npm run dev -- --host 0.0.0.0
 | src/main.js | Tillstånd, inmatning, fallande noter, paus, poängvisning och rekord |
 | src/song.js | En takt per sträng. Varje tecken är en åttondel. Punkt ger paus, 0–3 är spår, A–D är ackord |
 | src/round.js | Tidsfönster, combo, poäng och liv utan beroende av DOM eller ljud |
-| src/band.js | Förladdning, uppspelning, volym, paus och transponering av samplingarna |
+| src/intro.js och src/pixels.js | Pixelgrafik, spark, kamerarörelse och laddningsskärm |
+| src/menu-music.js | De två mixarna, övertoning, paus och låtbyte |
+| src/band.js | Förladdning, uppspelning, volym och mix av originalsamplingarna |
 | src/dancer.js | GLTFLoader, Meshopt, kamera, ljus och 3D-rendering |
 | src/rig.js | Tvåledslösare för knän och armbågar samt omräkning till skelettets lokala axlar |
 | src/moves.js | Dansloopar, reaktioner på noter, hopp och landning |
@@ -108,15 +118,15 @@ Notkartan i src/song.js följer uppmätta trumslag i ljudfilen. Takten ligger n�
 | combo.wav | Megafjärt var åttonde träff |
 | miss.wav | Kort missljud |
 
-De fyra spåren och megafjärten använder de levererade ElevenLabs-samplingarna. I src/band.js anger tabellen lanes startförskjutning, längd, nivå och hastighet per ljud. Musiken sänks kort vid träff och tydligare vid mega. Tonhöjden varierar försiktigt. Mjuka starter och uttoningar, högpass på effekterna, kompressor och en sista mjuk nivåbegränsning hanterar överlappande ljud. En hållnot använder en sammanhängande bit av den långa inspelningen utan klippt loop.
+Alla träffar spelar originalens WAV-filer i normal hastighet och tonhöjd. Tabellen lanes anger filindex, förskjutning i den tysta början och volym. Ljudet får klinga ut. Om nya slag kommer tätt tonas föregående ljud ut för att ge plats. En hållnot använder en enda sammanhängande lång inspelning. Var åttonde träff spelar combo.wav ensam. Bakgrunden sänks kort och en limiter fångar oväntade toppar.
 
-Webbläsaren förladdar filerna men skapar AudioContext först efter Play. Noterna och dansen följer currentTime. Paus sparar tidspositionen och skapar en ny ljudkälla vid återupptagning. Ljudknappen stänger av ljudet. Volymreglaget finns i pausmenyn och under Så spelar du.
+Menyn och spelet delar AudioContext, som öppnas först efter en användargest. Noterna och dansen följer currentTime. Paus sparar tidspositionen och skapar en ny ljudkälla vid återupptagning. Ljudknappen stänger av ljudet. Volymreglaget finns i pausmenyn och under Så spelar du.
 
 ## Bygg, testa och publicera
 
-- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, fingrar och landning.
+- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, fingrar, landning och menymusikens låtbyten.
 - `npm run build` genererar dist/ inklusive modell och versionsmärkt service worker. Förhandsvisa med `npm run preview`.
-- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/gallery.mjs` och `npm run test:browser` efter bygget för webbläsartester. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
+- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/audio.mjs`, `node test/gallery.mjs` och `npm run test:browser` efter bygget för webbläsartester. Ljudtestet mäter korrelationen mellan de sex isolerade effekterna efter mixern och motsvarande original i Chromium. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
 
 I det här repot är Settings → Pages → Source satt till GitHub Actions. En push till main bygger, testar och publicerar automatiskt dist/ när testerna har godkänts. Kontrollera körningen i Actions. Efter publiceringen hämtar en kontroll spelet utan inloggning och jämför namnet på JavaScript-filen med det nyss byggda paketet. För att köra om senaste versionen utan kodändring väljer du Build, test and deploy → Run workflow.
 

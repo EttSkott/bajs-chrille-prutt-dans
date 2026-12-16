@@ -15,6 +15,7 @@ async function run(engine) {
     page.on('console', m=>{ if(m.type()==='error') console.error(name,m.text().slice(0,400)) })
     await page.addInitScript(()=>{
       window.contexts=[]
+      window.tracks=[]
       const Original = window.AudioContext || window.webkitAudioContext
       window.AudioContext=class extends Original {
         constructor(...args) {
@@ -34,10 +35,18 @@ async function run(engine) {
           },40)
           return ceiling
         }
-        createDynamicsCompressor() {
-          const c=super.createDynamicsCompressor()
-          window.compressor=c
-          return c
+        createBufferSource() {
+          const s=super.createBufferSource(), start=s.start.bind(s)
+          s.start=(...args)=>{
+            const duration=s.buffer.duration
+            if(duration>55) {
+              const track={duration,ended:false}
+              window.tracks.push(track)
+              s.addEventListener('ended',()=>track.ended=true)
+            }
+            return start(...args)
+          }
+          return s
         }
       }
     })
@@ -46,7 +55,21 @@ async function run(engine) {
     const shot=async label=>{
       await page.screenshot({path:'test-output/'+name+'-'+label+'.jpg',type:'jpeg',quality:74})
     }
+    await page.waitForSelector('#intro',{state:'hidden',timeout:8500})
+    assert.equal(await page.evaluate(()=>window.contexts.length),0)
     await shot('menu')
+    await page.tap('#musicToggle')
+    await page.waitForFunction(()=>window.tracks.length===1 && window.peak>.015)
+    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 01')
+    await page.tap('#nextMix')
+    await page.waitForFunction(()=>window.tracks.length===2 && window.tracks[0].ended)
+    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 02')
+    await page.tap('#musicToggle')
+    await page.waitForFunction(()=>window.tracks[1].ended)
+    await page.tap('#musicToggle')
+    await page.waitForFunction(()=>window.tracks.length===3)
+    assert.ok(await page.evaluate(()=>window.tracks.every(t=>Math.abs(t.duration-60)<.15)))
+    console.log(name,'Intro, silent on load, both menu recordings, change, stop and resume passed')
     assert.equal(await page.locator('#error').isVisible(),false)
     const current=await page.locator('#styleName').textContent()
     assert.equal(current,'Muskelfis Muzz')
@@ -57,11 +80,13 @@ async function run(engine) {
     assert.equal(await page.locator('#styleName').textContent(),current)
     await page.tap('#help')
     await page.tap('#confirm')
-    assert.equal(await page.evaluate(()=>window.contexts.length),0)
     await page.tap('#play')
     await page.waitForSelector('body[data-state=playing]',{timeout:5000})
-    await page.waitForFunction(()=>window.contexts[0].state==='running' && window.compressor.reduction<0,null,{timeout:5000})
-    console.log(name,'Audio remained locked until Play, then the compressor received audio')
+    await page.waitForFunction(()=>window.contexts[0].state==='running' && window.tracks.some(t=>t.duration>90) &&
+      window.tracks.filter(t=>t.duration<65).every(t=>t.ended),null,{timeout:6000})
+    await page.evaluate(()=>{window.peak=0})
+    await page.waitForFunction(()=>window.peak>.025,null,{timeout:5000})
+    console.log(name,'Menu sources ended and Baktryck audible after Play')
     await page.waitForSelector('.note',{timeout:5000})
     await shot('game')
     await page.tap('#pauseGame')

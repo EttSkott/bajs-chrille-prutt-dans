@@ -40,6 +40,7 @@ jobs:
       - name: Test production game
         run: |
           npx playwright install --with-deps chromium webkit > /tmp/playwright.log || { tail -40 /tmp/playwright.log; exit 1; }
+          node test/audio.mjs
           node test/gallery.mjs
           LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a npm run test:browser
       - uses: actions/upload-artifact@v6
@@ -79,7 +80,9 @@ jobs:
           grep -Fq "$ENTRY" home
           curl -fsS --retry 4 --retry-all-errors "$SITE$ENTRY" -o entry.js
           grep -q 'Muskelfis Muzz' entry.js
-          for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/combo.wav audio/puff-{0..3}.wav audio/miss.wav sw.js; do
+          grep -q 'Leadprogrammer INC.' entry.js
+          grep -q 'muzz-2.mp3' entry.js
+          for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/muzz-{1,2}.mp3 audio/combo.wav audio/puff-{0..3}.wav audio/miss.wav sw.js; do
             curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
             echo "$file $(wc -c < response)"
             case "$file" in
