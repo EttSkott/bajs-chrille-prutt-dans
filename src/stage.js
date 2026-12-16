@@ -247,12 +247,14 @@ export class Stage {
     button.className='gas'
     button.setAttribute('aria-label','Spräck molnet')
     const cloud={t,lane,style,side,button}
-    button.onclick=()=>{
+    const pop=()=>{
       if (!this.particles.includes(cloud)) return
       this.particles=this.particles.filter(p=>p!==cloud)
       button.remove()
       this.onPop(lane,style)
     }
+    button.onpointerdown=e=>{ e.preventDefault(); pop() }
+    button.onclick=pop
     document.getElementById('clouds').append(button)
     this.particles.push(cloud)
   }

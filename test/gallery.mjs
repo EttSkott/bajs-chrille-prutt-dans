@@ -60,10 +60,15 @@ try {
       await page.waitForTimeout(85)
       await capture('combo-'+n)
       if(n===5) {
-        const cloud=page.locator('.gas').first()
+        const cloud=page.locator('.gas').last()
         const rect=await cloud.boundingBox()
+        console.log('Target',await cloud.evaluate(el=>{
+          const r=el.getBoundingClientRect()
+          return [r.x,r.y,r.width,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.className]
+        }))
         await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2)
-        await page.waitForFunction(()=>document.querySelector('#chrille').style.transform.includes('scale('))
+        console.log('Popped',await page.locator('#judge').textContent(),await page.locator('.gas').count())
+        await page.waitForFunction(()=>document.querySelector('#chrille').style.transform.includes('scale('),null,{timeout:3000})
         assert.equal(await page.locator('#combo').textContent(),'5×')
         await page.waitForTimeout(170)
         await capture('flight')
