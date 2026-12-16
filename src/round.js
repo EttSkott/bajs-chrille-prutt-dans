@@ -1,0 +1,69 @@
+const PERFECT = 0.065
+const GOOD = 0.155
+
+export class Round {
+  score = 0
+  combo = 0
+  bestCombo = 0
+  life = 100
+  perfect = 0
+  good = 0
+  miss = 0
+  cursor = 0
+
+  constructor(notes) {
+    this.notes = notes
+  }
+
+  get accuracy() {
+    const total = this.perfect + this.good + this.miss
+    return total ? Math.round(100 * (this.perfect + 0.65 * this.good) / total) : 100
+  }
+
+  judge(note, result) {
+    note.result = result
+    this[result]++
+    if (result === 'miss') {
+      this.combo = 0
+      this.life = Math.max(0, this.life - 7)
+    } else {
+      this.combo++
+      this.bestCombo = Math.max(this.combo, this.bestCombo)
+      const perfect = result === 'perfect'
+      this.life = Math.min(100, this.life + (perfect ? 2 : 1))
+      const multiplier = 1 + Math.min(3, Math.floor((this.combo - 1) / 10))
+      this.score += (perfect ? 100 : 60) * multiplier
+    }
+    return note
+  }
+
+  advance(time) {
+    const judged = []
+    while (this.life > 0 && this.cursor < this.notes.length) {
+      const note = this.notes[this.cursor]
+      if (!note.result && note.time + GOOD >= time) break
+      if (!note.result) judged.push(this.judge(note, 'miss'))
+      this.cursor++
+    }
+    return judged
+  }
+
+  hit(lane, time) {
+    const judged = this.advance(time)
+    if (!this.life) return judged
+    let nearest
+    let error = GOOD
+    for (let i = this.cursor; i < this.notes.length; i++) {
+      const note = this.notes[i]
+      if (note.time > time + GOOD) break
+      if (note.result || note.lane !== lane) continue
+      const delta = Math.abs(note.time - time)
+      if (delta <= error) {
+        nearest = note
+        error = delta
+      }
+    }
+    if (nearest) judged.push(this.judge(nearest, error <= PERFECT ? 'perfect' : 'good'))
+    return judged
+  }
+}

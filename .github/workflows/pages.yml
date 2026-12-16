@@ -25,7 +25,10 @@ jobs:
         run: |
           ls -l public/model/
           npm ls --depth=0
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dependency-lock
-          path: package-lock.json
+      - name: Inspect bounds and dependency lock
+        run: |
+          awk '/^o / {name=$2} /^v / {for(i=2;i<=4;i++){key=name":"i; if(!(key in lo)||$i<lo[key])lo[key]=$i; if(!(key in hi)||$i>hi[key])hi[key]=$i}} END {for(k in lo)print k,lo[k],hi[k]}' public/model/BajsChrille.obj
+          file public/model/BC_BaseColor.png
+          echo BEGIN_LOCK
+          base64 -w 120 package-lock.json
+          echo END_LOCK
