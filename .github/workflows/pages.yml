@@ -1,11 +1,20 @@
-name: Check mobile choreography
-on: push
+name: Build, test and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: pruttdans-pages
+  cancel-in-progress: true
+
 jobs:
-  preview:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -14,5 +23,52 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: npx playwright install chromium --only-shell
-      - run: REVIEW_FRAMES=1 node test/gallery.mjs
+      - name: Check Vite development server
+        run: |
+          npm run dev -- --host 127.0.0.1 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ -o /dev/null
+      - name: Test production game
+        run: |
+          npx playwright install --with-deps chromium webkit > /tmp/playwright.log || { tail -40 /tmp/playwright.log; exit 1; }
+          node test/gallery.mjs
+          LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a npm run test:browser
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: test-results
+          path: test-output/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Fetch the game as an anonymous visitor
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          echo "$SITE"
+          for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/puff-{0..3}.wav audio/miss.wav sw.js; do
+            curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
+            echo "$file $(wc -c < response)"
+            case "$file" in
+              index.html) grep -q '<title>Bajs Chrille Prutt Dans</title>' response ;;
+              model/chrille.glb) head -c 4 response | grep -q glTF ;;
+              audio/*.wav) head -c 4 response | grep -q RIFF ;;
+              audio/*.mp3) file response | grep -Eq 'MPEG|ID3' ;;
+              sw.js) grep -q 'baktryck.mp3' response ;;
+            esac
+          done

@@ -45,6 +45,10 @@ async function run(engine) {
     await page.waitForSelector('.note',{timeout:5000})
     await shot('game')
     await page.tap('#pauseGame')
+    await page.locator('#volume').fill('65')
+    await page.tap('#silence')
+    assert.equal(await page.locator('#silence').textContent(),'Slå på')
+    await page.tap('#silence')
     await page.tap('#confirm')
     await page.waitForSelector('body[data-state=playing]')
     // Drive the visible notes from the actual target centers, independent
@@ -78,7 +82,10 @@ async function run(engine) {
     assert.deepEqual(used,['key','touch'])
     await page.keyboard.press('ArrowLeft')
     await page.tap('.pad.l3')
-    await page.waitForSelector('body[data-state=result]',{timeout:24000})
+    await page.waitForSelector('body[data-state=result]',{timeout:42000})
+    assert.equal(await page.locator('#heading').textContent(),'Game over')
+    assert.equal(await page.locator('.note').count(),0)
+    await shot('gameover')
     await page.tap('#confirm')
     await page.waitForSelector('body[data-state=playing]')
     assert.equal(await page.evaluate(()=>window.contexts.length),1)
@@ -89,6 +96,14 @@ async function run(engine) {
     await page.setViewportSize({width:1366,height:768})
     await page.waitForTimeout(300)
     await shot('desktop')
+    if(engine===chromium) {
+      await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+      await page.context().setOffline(true)
+      await page.reload({waitUntil:'domcontentloaded'})
+      await page.waitForSelector('#play:enabled',{timeout:15000})
+      assert.equal(await page.locator('#error').isVisible(),false)
+      console.log(name,'loaded the model and music offline')
+    }
     assert.deepEqual(errors,[])
     console.log(name,'passed')
   } finally { await browser.close() }

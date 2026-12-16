@@ -43,8 +43,7 @@ try {
     assert.deepEqual(result,[names[Math.floor(n/8)%4],n+'×'])
     if(n<chart.notes.length) {
       await page.waitForTimeout(85)
-      const data=await page.screenshot({path:'test-output/combo-'+n+'.jpg',type:'jpeg',quality:84})
-      if(process.env.REVIEW_FRAMES) console.log('SHOT_'+n+'\n'+data.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+      await page.screenshot({path:'test-output/combo-'+n+'.jpg',type:'jpeg',quality:84})
     }
     previous=n
   }
