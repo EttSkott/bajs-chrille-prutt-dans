@@ -292,3 +292,45 @@ body:not([data-state=playing]) :is(#dj,#shout) { display:none }
 @media (max-height:620px) and (orientation:portrait) {
   #shout { top:calc(var(--top) + 52px); font-size:12px }
 }
+
+/* The name is a direct shortcut to all styles. Keep it a label while dressing. */
+#menu:not(.dressing) #styleName { display:flex; align-items:center; justify-content:center;
+  gap:.52em; min-height:40px; padding:0 12px }
+#menu:not(.dressing) #styleName:before {
+  content:""; width:.29em; height:.29em; margin:0 .39em .39em 0; background:#66f3ff;
+  box-shadow:.39em 0 #ff56bb,0 .39em #c3ff30,.39em .39em #ffe953 }
+#menu:not(.dressing) #styleName:after {
+  content:""; width:.39em; height:.39em; border:solid currentColor;
+  border-width:0 .15em .15em 0; transform:translateY(-.1em) rotate(45deg) }
+#menu.dressing #styleName { opacity:1; pointer-events:none; -webkit-text-fill-color:white }
+#dancePicker { padding:clamp(12px,4vw,20px); touch-action:pan-y; overscroll-behavior:contain }
+#dancePicker header { display:flex; align-items:center; justify-content:space-between; margin-bottom:13px }
+#pickTitle { color:var(--lime); margin:0; font:clamp(23px,6.6vw,32px) var(--display);
+  text-shadow:0 .1em #160727; transform:rotate(-2deg) }
+#closePicker { font:bold 30px/1 sans-serif; width:43px; height:43px }
+#danceList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#danceList button { display:flex; gap:7px; align-items:center; padding:8px; text-align:left;
+  min-height:clamp(47px,7dvh,65px); background:#220c43; box-shadow:0 3px #140628;
+  border:2px solid #6f46a1; border-radius:14px; font:clamp(11px,3.2vw,15px)/1.18 var(--display) }
+#danceList button span { color:#6cf5ff; font-size:.87em }
+#danceList button:nth-child(even) span { color:#ff81d2 }
+#danceList button[aria-pressed=true] { border-color:#efffb8; background:var(--lime); color:#210933 }
+#danceList button[aria-pressed=true] span { color:#594282 }
+#danceList #surprise { background:#762481; border-color:#fd82dc }
+#autoDance { display:flex; gap:8px; align-items:center; justify-content:space-between; width:100%;
+  margin-top:15px; min-height:44px; font-weight:900; font-size:clamp(14px,4.1vw,18px) }
+#autoDance i { display:block; width:51px; border-radius:17px; background:#8866aa; padding:4px }
+#autoDance i:before { content:""; display:block; width:21px; height:21px; border-radius:50%; background:white }
+#autoDance[aria-checked=true] i { background:var(--lime) }
+#autoDance[aria-checked=true] i:before { background:#20102e; transform:translateX(22px) }
+@media (max-width:355px) {
+  #danceList { gap:6px }
+  #danceList button { padding:5px; gap:4px }
+  #danceList button span { display:none }
+}
+@media (orientation:landscape) and (max-height:510px) {
+  #dancePicker { width:min(94vw,740px); padding:12px 18px }
+  #danceList { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #danceList button { font-size:11px; min-height:42px; padding:4px; gap:4px }
+  #autoDance { margin-top:8px }
+}

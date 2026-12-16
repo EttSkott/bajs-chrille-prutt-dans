@@ -31,15 +31,32 @@ Original, Bassdasset, Neonkräks, Folkhemsfis och Kalsongkungen är tillgänglig
 | Hardstyle · Muzzing 01 | 60 s | 112 | 7 | 39 500 |
 | Baktryck | 94 s | 178 | 9 | 66 100 |
 
-Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Hardstyle börjar med **Hakkefis** och Baktryck med **Muskelfis Muzz**. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+Tryck på **dansnamnet under Chrille** för att [välja bland elva danser](docs/dance-picker.jpg). Du kan också bläddra med pilarna eller trycka på **Slumpa**. Stanna i menyn i åtta slag för att se en hel loop.
 
-Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
+- Med **Byt dans vid 8× combo** på börjar Hardstyle normalt med **Hakkefis** och Baktryck med **Muskelfis Muzz**. Var åttonde träff i följd byter dans.
+- Slå av reglaget för att köra samma dans hela låten. Din favorit sparas i webbläsaren. Du får fortfarande alla poäng, flygturer och megafjärtar.
+
+Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+
+Åtta träffar i följd utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
 
 - **Randig svans** betyder att du kan hålla inne knappen eller tangenten. Du får träffen direkt och 100 bonuspoäng om du håller till slutet. Släpper du inom de sista 120 ms räknas det också. Ett för tidigt släpp kostar varken liv eller combo.
 - **DJ Dasset** är toaletten med hörlurar till höger på scenen. Tryck på den för att spola. Det påverkar varken poäng eller liv. Slutskärmen räknar megafjärtar, spräckta moln och spolningar.
 - **Grönt moln** kan spräckas genom att trycka på det. Molnet ger ett nytt ljud och en flygtur med gassvans. Var åttonde träff ger automatiskt en längre flygtur och megafjärt. En molntryckning påverkar inte notpoängen.
 
 ## Se rörelserna
+
+De fem nya danserna är inspelade från spelets 3D-modell i Chromium. Varje förhandsvisning visar åtta slag i 150 BPM med samma kamera. WebP-filerna hör till dokumentationen och laddas aldrig av spelet.
+
+| Mirin’ Muzz | Running Man | Liquid Lock |
+| --- | --- | --- |
+| <img src="docs/mirin.webp" width="230" alt="Chrille gör armcirklar och avslutar med en flexpose"> | <img src="docs/running-man.webp" width="230" alt="Höga knälyft med ett bakåtglidande stödben"> | <img src="docs/liquid.webp" width="230" alt="Chrille växlar från armvågor till tvära stopp"> |
+
+| Jumpstyle | Melbourne Shuffle |
+| --- | --- |
+| <img src="docs/jumpstyle.webp" width="230" alt="Sparkar, hälkick och ett stjärnhopp"> | <img src="docs/melbourne.webp" width="230" alt="Sidoglid med tå- och hälvridning"> |
+
+### Fler rörelser i spelet
 
 | Muskelfis Muzz | Hardstyle vid första basdroppet |
 | --- | --- |
@@ -95,6 +112,7 @@ npm run dev -- --host 0.0.0.0
 | src/menu-music.js | De två mixarna, övertoning, paus och låtbyte |
 | src/band.js | Förladdning, uppspelning, volym och mix av originalsamplingarna |
 | src/outfits.js och src/wardrobe.js | Garderob, sparade val, tryck på kläderna och omålat ansikte |
+| src/picker.js | Dansväljare, slumpning och sparat sololäge |
 | src/dj.js | DJ Dassets repliker, reaktioner, spolningar och slutrapport |
 | src/dancer.js | GLTFLoader, Meshopt, kamera, ljus och 3D-rendering |
 | src/rig.js | Tvåledslösare för knän och armbågar samt omräkning till skelettets lokala axlar |
@@ -112,10 +130,15 @@ Spelfilen är [public/model/chrille.glb](public/model/chrille.glb). Originalet [
 
 Modellen är 1,95 enheter hög och tittar längs +Z. Skelettet animeras i realtid. Det behövs inga bakade klipp. Funktionen choreography i src/moves.js anger positioner för höfter, handleder och fötter utifrån taktslag. Rig.dance böjer benen mot målen. Funktionen accent lägger träffar ovanpå dansen, med sidokick, hukning, rakethopp eller bakåtlutning. Vid miss sjunker axlarna och huvudet nickar ned. Musikens klocka styr både dans och flygning. En paus fryser även moln och rörelser.
 
-Varje dans går att spela om efter åtta slag. I src/moves.js finns en funktion per stil. De delar mål för kroppen och kan därför blandas under ett steg. Vid ny dans anger firstBeat vilket slag som blir början på nästa rörelse efter landningen. Händerna byggs från skelettets viloläge i varje bildruta, så fingrarna kan knytas och öppnas utan att vridningen växer mellan varven.
+Varje dans går i en åtta slag lång loop. I src/moves.js finns en funktion per stil. De delar mål för kroppen och kan därför blandas under ett steg. Vid ny dans anger firstBeat vilket slag som blir början på nästa rörelse efter landningen. Nyckelbenen följer slag och höga armlyft. Underarmen utgår från överarmens rörelse när armbågen böjs. Dansbyten utgår från den senaste visade posen och tonar över under 240 ms. Händerna byggs från skelettets viloläge i varje bildruta, så fingrarna kan knytas och öppnas utan att vridningen växer mellan varven.
 
-- **Hakkefis** stampar på slagen och saxar med kängorna mellan slagen. Under de sista två slagen kommer dubbla armpumpar. Under basdroppen vid slag 40 och 135 i Hardstyle går alla danser tillfälligt över till samma stamp.
+- **Hakkefis** stampar på slagen och saxar med kängorna mellan slagen. Under de sista två slagen kommer dubbla armpumpar. Under basdroppen vid slag 40 och 135 i Hardstyle går alla danser tillfälligt över till samma stamp om automatiska byten är på.
 - **Muskelfis Muzz** har fötterna i golvet och spänner bröstet på slag 1–2. På 3–4 glider Chrille åt sidan med häl–tå-steg. Slag 5–6 ger två jumpstyle-sparkar. På 7–8 spänner han höger biceps, pekar upp med vänster hand och viftar med fingrarna mellan slagen.
+- **Mirin’ Muzz** planterar kängorna och låter bröstet leda slaget. Knutna nävar går i höga cirklar och landar i en utdragen bicepspose.
+- **Running Man** skjuter en fot bakåt och lyfter det andra knät framför kroppen. Armarna pendlar i motfas.
+- **Liquid Lock** skickar vågen genom axlar, armbågar och handleder. Efter fyra slag växlar den till kantiga stopp.
+- **Jumpstyle** har framåtsparkar, hälkick och ett brett hopp. Serien speglas efter fyra slag.
+- **Melbourne Shuffle** glider i sidled med växlande tå- och hälstöd. Det fria benet sparkar ut.
 - **SpongeBob Shuffle** växlar stödben och sparkar ut hälarna.
 - **Master Clown Target** pekar mot publiken och skjuter ut ringar.
 - **Smögen Buss Endurance** rattar över fartgupp och tutar ut avgaser.
@@ -150,9 +173,9 @@ Menyn och spelet delar AudioContext. Första mixen förladdas under introt. Om a
 
 ## Bygg, testa och publicera
 
-- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, fingrar, landning och menymusikens låtbyten.
+- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, armrörelser, fingrar, landning och menymusikens låtbyten.
 - `npm run build` genererar dist/ inklusive modell och versionsmärkt service worker. Förhandsvisa med `npm run preview`.
-- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/audio.mjs`, `node test/gallery.mjs`, `node test/rave.mjs` och `npm run test:browser` efter bygget för webbläsartester. Ljudtestet mäter korrelationen mellan de sex isolerade effekterna efter mixern och motsvarande original i Chromium. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
+- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/audio.mjs`, `node test/gallery.mjs`, `node test/rave.mjs` och `npm run test:browser` efter bygget för webbläsartester. Webbläsartesterna provar både automatiska dansbyten och en hel låt med samma favorit efter omladdning. Ljudtestet mäter korrelationen mellan de sex isolerade effekterna efter mixern och motsvarande original i Chromium. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
 
 I det här repot är Settings → Pages → Source satt till GitHub Actions. En push till main bygger, testar och publicerar automatiskt dist/ när testerna har godkänts. Kontrollera körningen i Actions. Efter publiceringen hämtar en kontroll spelet utan inloggning och jämför namnet på JavaScript-filen med det nyss byggda paketet. För att köra om senaste versionen utan kodändring väljer du Build, test and deploy → Run workflow.
 

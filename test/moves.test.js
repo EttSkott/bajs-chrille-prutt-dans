@@ -89,3 +89,43 @@ test('later hits do not interrupt a combo turn, landing bends knees before reset
     assert.ok(Math.abs(end.x)+end.up+end.squash+end.air+end.bank<1e-6)
   }
 })
+
+test('planted muzz, alternating slides, jump takeoffs and liquid locks',()=>{
+  const rig=loadSkeleton()
+  const sample=(name,b)=>choreography(b,names.indexOf(name))
+  for(let i=0;i<256;i++) {
+    rig.dance(sample('Mirin’ Muzz',i/32))
+    for(const [d,side] of [[-1,'R'],[1,'L']]) {
+      const foot=rig.bones['foot'+side].bone.getWorldPosition(new Vector3())
+      assert.ok(foot.distanceTo(new Vector3(d*.274,.159,.052*d))<.003,'plant '+side+' '+i/32+' '+foot.toArray())
+    }
+    const run=sample('Running Man',i/32)
+    assert.ok(Math.min(run.legs[-1].up,run.legs[1].up)<1e-6)
+  }
+  for(const d of [-1,1]) {
+    const b=d<0?1:0
+    assert.ok(sample('Running Man',b).legs[d].kick>.27)
+    assert.ok(sample('Running Man',b+.99).legs[d].kick<-.28)
+    assert.ok(sample('Running Man',b+1.5).legs[d].up>.38)
+    assert.ok(sample('Liquid Lock',4).arms[d].height*sample('Liquid Lock',5).arms[d].height<0)
+    assert.equal(sample('Jumpstyle',b).jump,0)
+    assert.ok(sample('Jumpstyle',b+.5).jump>.14)
+  }
+  assert.ok(sample('Melbourne Shuffle',1).x-sample('Melbourne Shuffle',3).x>.5)
+})
+
+test('arm rotation stays continuous through every step and loop boundary',()=>{
+  const rig=loadSkeleton()
+  const arms=['forearmR','forearmL','upper_armR','upper_armL']
+  for(const [style,name] of names.entries()){
+    const last={}
+    for(let i=0;i<=512;i++){
+      rig.dance(choreography(i/64,style))
+      for(const key of arms){
+        const q=rig.bones[key].bone.quaternion
+        if(i)assert.ok(q.angleTo(last[key])<.38,name+' '+key+' at '+i/64)
+        last[key]=q.clone()
+      }
+    }
+  }
+})

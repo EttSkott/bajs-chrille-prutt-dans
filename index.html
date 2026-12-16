@@ -54,7 +54,7 @@
         <button id="previousStyle" class="circle" aria-label="Föregående dans"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button id="nextStyle" class="circle" aria-label="Nästa dans"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <output id="styleName" aria-live="polite"></output>
+      <button id="styleName" aria-haspopup="dialog" aria-live="polite" aria-controls="dancePicker"></button>
       <div id="action">
         <div id="playRow">
           <button class="sideAction" id="skins" disabled>
@@ -133,6 +133,16 @@
       </div>
       <div id="progress"></div>
     </section>
+    <dialog id="dancePicker" aria-labelledby="pickTitle">
+      <header>
+        <h2 id="pickTitle">Välj dans</h2>
+        <button id="closePicker" class="circle" aria-label="Stäng dansväljaren">×</button>
+      </header>
+      <div id="danceList"></div>
+      <button id="autoDance" role="switch" aria-checked="true">
+        Byt dans vid 8× combo <i></i>
+      </button>
+    </dialog>
     <dialog id="panel" aria-labelledby="heading">
       <h2 id="heading"></h2>
       <div id="details"></div>
