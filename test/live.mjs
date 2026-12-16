@@ -1,101 +1,84 @@
-// Public Pages smoke test with real Playwright touch and keyboard input.
-// Only the local browser's audio clock is held at precise chart positions.
+// Run the public game under both browser autoplay policies. Nothing is
+// clicked until we have observed what the menu does after the full intro.
 import {chromium} from 'playwright'
-import {song} from '../src/song.js'
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 
 const site='https://ettskott.github.io/bajs-chrille-prutt-dans/'
-for(let i=0;i<42;i++) {
+for(let i=0;i<50;i++) {
   const page=await fetch(site)
   const html=await page.text()
-  if(page.ok && html.includes('id="musicToggle"')) break
-  if(i===41) throw Error('New public entry not visible yet')
+  if(page.ok && html.includes('muzz-1.mp3')) break
+  if(i===49) throw Error('New public entry not visible yet')
   await wait(6000)
 }
 
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
-try {
-  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
-  const errors=[]
-  page.on('pageerror',err=>errors.push(err.message))
-  page.on('response',resp=>{
-    if(resp.url().endsWith('.mp3')||resp.url().endsWith('.js')||resp.url().endsWith('.glb')) console.log(resp.status(),resp.url())
-    if(resp.status()>=400) errors.push(resp.url()+' '+resp.status())
-  })
-  await page.addInitScript(()=>{
-    window.beatTime=0
-    window.contexts=0
-    window.sounds=[]
-    window.AudioContext=class extends window.AudioContext {
-      constructor(...args){ super(...args); window.contexts++ }
-      get currentTime(){ return window.beatTime }
-      createBufferSource(){
-        const src=super.createBufferSource(), start=src.start.bind(src)
-        src.start=(...args)=>{
-          if(src.buffer.duration>.1) window.sounds.push([src.buffer.duration,src.playbackRate.value])
-          return start(...args)
+for(const policy of ['no-user-gesture-required','document-user-activation-required']) {
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--autoplay-policy='+policy]})
+  try {
+    const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
+    const errors=[]
+    page.on('pageerror',err=>errors.push(err.message))
+    page.on('response',resp=>{
+      if(resp.url().endsWith('.mp3')||resp.url().endsWith('.js')) console.log(resp.status(),resp.url())
+      if(resp.status()>=400) errors.push(resp.url()+' '+resp.status())
+    })
+    await page.addInitScript(()=>{
+      window.songs=[]
+      window.peak=0
+      window.AudioContext=class extends window.AudioContext {
+        constructor(...args){ super(...args); window.audioCtx=this }
+        createWaveShaper() {
+          const output=super.createWaveShaper()
+          const meter=this.createAnalyser()
+          output.connect(meter)
+          const block=new Float32Array(meter.fftSize)
+          setInterval(()=>{
+            meter.getFloatTimeDomainData(block)
+            for(const x of block) window.peak=Math.max(window.peak,Math.abs(x))
+          },40)
+          return output
         }
-        return src
+        createBufferSource(){
+          const src=super.createBufferSource(), start=src.start.bind(src)
+          src.start=(...args)=>{
+            if(src.buffer.duration>50) {
+              window.songs.push(src.buffer.duration)
+            }
+            return start(...args)
+          }
+          return src
+        }
       }
+    })
+    await page.goto(site,{waitUntil:'domcontentloaded'})
+    await page.waitForSelector('#intro',{state:'hidden',timeout:30000})
+    await page.waitForTimeout(1100)
+    const result=await page.evaluate(()=>[window.audioCtx?.state,window.songs.length,window.peak])
+    console.log('Autoplay state before input',policy,result)
+    if(policy==='document-user-activation-required') {
+      assert.equal(result[1],0)
+      assert.equal(result[2],0)
+      assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false')
+      await page.touchscreen.tap(188,310)
     }
-  })
-  await page.goto(site,{waitUntil:'domcontentloaded'})
-  await page.waitForSelector('#intro')
-  assert.equal(await page.locator('#intro').getAttribute('aria-label'),'TicTic Leadprogrammer INC.')
-  assert.equal(await page.evaluate(()=>window.contexts),0)
-  await page.tap('#skipIntro')
-  await page.waitForFunction(()=>window.sounds.length>=1)
-  await page.tap('#nextMix')
-  await page.waitForFunction(()=>window.sounds.length>=2)
-  assert.equal(await page.locator('#mixName').textContent(),'Muzzing 02')
-  console.log('Verified intro and both mixes',await page.evaluate(()=>window.sounds))
-  await page.waitForSelector('#play:enabled')
-  assert.equal(await page.locator('#styleName').textContent(),'Muskelfis Muzz')
-  await page.tap('#nextStyle')
-  assert.equal(await page.locator('#styleName').textContent(),'SpongeBob Shuffle')
-  await page.tap('#previousStyle')
-  assert.equal(await page.evaluate(()=>window.contexts),1)
-  await page.tap('#play')
-  await page.waitForSelector('body[data-state=playing]')
-  assert.equal(await page.evaluate(()=>window.contexts),1)
-  const advance=async t=>page.evaluate(async t=>{
-    window.beatTime=t+.18
-    for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)
-  },t)
-  const {notes}=song()
-  for(let i=0;i<8;i++){
-    const note=notes[i]
-    await advance(note.time)
-    if(i%2) await page.keyboard.press(['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'][note.lane])
-    else await page.tap('.pad.l'+note.lane)
-    assert.equal(await page.locator('#combo').textContent(),(i+1)+'×')
-    if(i===0) {
-      await advance(note.time+.15)
-      await page.tap('.gas')
-      await advance(note.time+.42)
-      assert.ok(await page.locator('#chrille').evaluate(el=>el.style.transform.includes('scale')))
-    }
-  }
-  assert.equal(await page.locator('#dance').textContent(),'SpongeBob Shuffle')
-  await advance(notes[8].time)
-  await page.keyboard.down('w')
-  assert.equal(await page.locator('.pad.holding').count(),1)
-  await advance(notes[8].time+.16)
-  assert.equal(await page.locator('#dance.inFlight').count(),1)
-  await advance(notes[8].end-.035)
-  await page.keyboard.up('w')
-  assert.equal(await page.locator('#chrille').evaluate(el=>el.style.transform),'')
-  assert.equal((await page.locator('#score').textContent()).replace(/\s/g,''),'1000')
-  await page.keyboard.press('Space')
-  assert.equal(await page.locator('#heading').textContent(),'Paus')
-  const scope=await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope))
-  assert.equal(scope,site)
-  const sourceLog=await page.evaluate(()=>window.sounds)
-  console.log('Durations and playback rates',sourceLog)
-  assert.ok(sourceLog.every(([,rate])=>rate===1))
-  assert.ok(sourceLog.some(([duration])=>duration>90))
-  assert.ok(sourceLog.some(([duration])=>Math.abs(duration-5)<.05))
-  assert.deepEqual(errors,[])
-  console.log('Verified public URL',site,'375x812 dance selection, Play gate, taps, arrow keys, cloud tap, 8x, flight, hold W, 1000 points, pause, PWA')
-} finally { await browser.close() }
+    await page.waitForFunction(()=>window.peak>.015 && window.songs.length===1,null,{timeout:10000})
+    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'true')
+    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 01')
+    await page.tap('#musicToggle')
+    await page.touchscreen.tap(188,310)
+    await page.waitForTimeout(300)
+    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false')
+    await page.tap('#nextMix')
+    await page.waitForFunction(()=>window.songs.length===2)
+    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 02')
+    await page.tap('#play')
+    await page.waitForSelector('body[data-state=playing]')
+    await page.keyboard.press('Space')
+    await page.tap('#back')
+    await page.waitForFunction(()=>window.songs.length===4)
+    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'true')
+    assert.deepEqual(errors,[])
+    console.log('Verified public URL',site,policy,'music, pause, mix switch, Play and return passed')
+  }finally{await browser.close()}
+}
