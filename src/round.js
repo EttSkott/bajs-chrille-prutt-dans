@@ -1,5 +1,5 @@
-const PERFECT = 0.065
-const GOOD = 0.155
+const PERFECT = 0.135
+const GOOD = 0.26
 
 export class Round {
   score = 0
@@ -25,15 +25,16 @@ export class Round {
     this[result]++
     if (result === 'miss') {
       this.combo = 0
-      this.life = Math.max(0, this.life - 7)
+      this.life = Math.max(0, this.life - 3)
     } else {
       this.combo++
       this.bestCombo = Math.max(this.combo, this.bestCombo)
       const perfect = result === 'perfect'
-      this.life = Math.min(100, this.life + (perfect ? 2 : 1))
+      this.life = Math.min(100, this.life + (perfect ? 4 : 3))
       const multiplier = 1 + Math.min(3, Math.floor((this.combo - 1) / 10))
       this.score += (perfect ? 100 : 60) * multiplier
     }
+    note.combo = this.combo
     return note
   }
 

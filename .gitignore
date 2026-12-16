@@ -1,6 +1,9 @@
 node_modules/
 dist/
-public/model/
+tmp/
+public/model/*.obj
+public/model/*.mtl
+public/model/*.png
 public/icon-*.png
 test-output/
 *.log

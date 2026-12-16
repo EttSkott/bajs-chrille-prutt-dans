@@ -1,5 +1,6 @@
 import { Band } from './band.js'
-import { Dancer, danceName } from './dancer.js'
+import { Dancer } from './dancer.js'
+import { names } from './moves.js'
 import { Stage } from './stage.js'
 import { song } from './song.js'
 import { Round } from './round.js'
@@ -8,7 +9,7 @@ const $ = id => document.getElementById(id)
 const stage = new Stage()
 const music = new Band()
 const storageKey = 'pruttdans.rekord'
-let state = 'menu', high = 0, dancer, chart, round, origin, pausedAt, beatIndex
+let state = 'menu', high = 0, dancer, chart, round, origin, pausedAt, countIn
 let lastFrame = 0, travel = 0, busy = false
 const wall = () => performance.now()/1000
 const now = () => music.time - origin
@@ -65,6 +66,7 @@ function dialog(title,html,action,onConfirm,back=true) {
     onConfirm()
   }
   $('back').hidden = !back
+  $('mixer').hidden=state!=='paused' && title!=='Så spelar du'
   $('panel').showModal()
 }
 $('panel').oncancel = e => {
@@ -75,6 +77,7 @@ $('panel').oncancel = e => {
 function menu() {
   $('panel').close()
   music.stop()
+  clearTrack()
   $('high').textContent = format(high)
   switchTo('menu')
 }
@@ -83,12 +86,25 @@ $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
-  '<p>Åtta träffar i rad ger en ny dans. Missar kostar liv. Håll ut till sista prutten!</p>',
+  '<p>Åtta i rad låser upp en ny dans. Varje träff ger liv. Håll tätt i 96 sekunder!</p>',
   'Jag fattar',menu,false)
 $('sound').onclick = () => {
-  music.setMuted(!music.muted)
+  setSilence(!music.muted)
+}
+function setSilence(muted) {
+  if (!muted && !music.volume) {
+    music.volume=.85
+    $('volume').value='85'
+  }
+  music.setMuted(muted)
+  $('silence').textContent=muted?'Slå på':'Stäng av'
   $('sound').querySelector('use').setAttribute('href',music.muted?'#quiet':'#speaker')
   $('sound').ariaLabel = music.muted?'Slå på ljud':'Stäng av ljud'
+}
+$('silence').onclick=()=>setSilence(!music.muted)
+$('volume').oninput=e=>{
+  music.volume=Number(e.target.value)/100
+  setSilence(music.volume===0)
 }
 $('fullscreen').hidden = !document.fullscreenEnabled
 $('fullscreen').onclick = async () => {
@@ -107,38 +123,51 @@ function pause() {
   pausedAt = now()
   music.stop()
   switchTo('paused')
-  dialog('Paus','<p>Chrille hämtar andan.</p>','Fortsätt',()=>play(true))
+  dialog('Paus','<p>Vädrar lokalen…</p>','Fortsätt',()=>play(true))
 }
 
 async function play(resume=false) {
   if (busy) return
   busy=true
+  $('play').querySelector('span').textContent='Laddar gas…'
   try {
     await music.unlock()
     if (!resume) {
       chart=song()
       round=new Round(chart.notes)
-      beatIndex=0
-      $('highway').replaceChildren()
-      $('judge').textContent=''
-      dancer.last=-5
+      countIn=-1
+      clearTrack()
+      dancer.reset()
       pausedAt=0
       updateHUD()
     }
     switchTo('playing')
     $('play').blur()
     origin=music.time-pausedAt+(resume?0:.18)
-    music.start(chart.beats,origin)
+    music.start(origin,pausedAt)
     if (document.hidden) pause()
   } catch (error) {
     console.error(error)
     menu()
     dialog('Hoppsan','<p>Ljudet kunde inte starta. Tryck på Play igen.</p>','OK',menu,false)
-  } finally { busy=false }
+  } finally {
+    busy=false
+    $('play').querySelector('span').textContent='Play'
+  }
 }
 $('play').onclick = () => play()
 
+function clearTrack() {
+  $('highway').replaceChildren()
+  $('judge').getAnimations().forEach(a=>a.cancel())
+  $('judge').replaceChildren()
+  $('game').classList.remove('hot')
+  stage.particles.length=0
+  for (const pad of pads) pad.classList.remove('lit')
+}
+
 function finish() {
+  clearTrack()
   music.stop()
   switchTo('result')
   const record=round.score>high
@@ -147,7 +176,8 @@ function finish() {
     try { localStorage.setItem(storageKey,String(high)) } catch {}
   }
   dialog(round.life?'Låten klar!':'Game over',
-    (record?'<b>Nytt rekord!</b>':'')+'<output>'+format(round.score)+' p</output>'+
+    '<b>'+(round.life?'Kalsongerna överlevde!':'Du sket ner dig!')+'</b>'+
+    (record?'<p>Nytt rekord!</p>':'')+'<output>'+format(round.score)+' p</output>'+
     'Bästa combo <b>'+round.bestCombo+'×</b> · Träff <b>'+round.accuracy+'%</b>'+
     '<div class="stats">'+['perfect','good','miss'].map(k=>'<div>'+k.toUpperCase()+'<b>'+round[k]+'</b></div>').join('')+'</div>',
     'Spela igen',()=>play())
@@ -159,7 +189,9 @@ function updateHUD() {
   $('accuracy').textContent=round.accuracy+'%'
   $('life').firstElementChild.style.transform='scaleX('+round.life/100+')'
   $('life').setAttribute('aria-valuenow',round.life)
-  $('dance').textContent=danceName(round.combo)
+  $('game').classList.toggle('hot',round.combo>=8)
+  $('life').classList.toggle('danger',round.life<=25)
+  $('dance').textContent=names[dancer.style]
 }
 function feedback(events) {
   if (!events.length) return
@@ -168,21 +200,28 @@ function feedback(events) {
     note.el?.remove()
     if (note.result==='miss') music.miss()
     else {
-      music.hit(note.beat,note.lane,round.combo)
-      stage.puff(t,note.lane)
+      if (note.combo && note.combo%8===0) {
+        dancer.style=(dancer.style+1)%names.length
+        $('dance').animate([{scale:'1.4',color:'#bcff34'},{scale:'1'}],{duration:540})
+      }
+      music.hit(note.beat,note.lane,note.combo,dancer.style)
+      stage.puff(t,note.lane,dancer.style)
     }
-    dancer.pose(t,note,round.combo)
+    dancer.pose(t,note,note.combo)
   }
   const last=events[events.length-1]
   const judge=$('judge')
-  judge.textContent=last.result
+  const combo=round.combo
+  const joke=combo===0?'Läckage!':combo%8===0?'Ny dans!':combo%4===0
+    ? ['Rumptrumpet!','Kalsongkaos!','Brun dimma!','Tarmageddon!','Ring en rörmokare!'][Math.floor(combo/4)%5]:''
+  judge.innerHTML='<span>'+last.result+'!</span>'+(joke?'<small>'+joke+'</small>':'')
   judge.style.color={perfect:'#baff31',good:'#46eeff',miss:'#ff599d'}[last.result]
   judge.getAnimations().forEach(a=>a.cancel())
   judge.animate([
     {opacity:1,transform:'rotate(-6deg) scale(1.2)'},
     {opacity:1,offset:.55},
     {opacity:0,transform:'translateY(-18px) rotate(-4deg)'}
-  ],{duration:480,fill:'forwards'})
+  ],{duration:640,fill:'forwards'})
   updateHUD()
 }
 
@@ -202,14 +241,15 @@ function tick() {
   const t=now()
   feedback(round.advance(t))
   if (!round.life || t>=chart.duration) { finish(); return 0 }
-  while (beatIndex+1<chart.beats.length && chart.beats[beatIndex+1].time<=t) beatIndex++
-  const current=chart.beats[beatIndex]
-  const beat=Math.max(0,current.i+(t-current.time)/current.step)
+  const beat=Math.max(0,t/chart.step)
   $('progress').style.transform='scaleX('+Math.max(0,t/chart.duration)+')'
-  if (beat<4) $('dance').textContent=['3','2','1','Kör!'][Math.floor(beat)]
-  else if (beat<5) $('dance').textContent=danceName(round.combo)
-
-  const lead=1.48-.40*Math.min(1,beat/128)
+  if (countIn<4 && countIn!==Math.floor(beat)) {
+    countIn=Math.floor(beat)
+    $('dance').textContent=['3','2','1','Släpp loss!'][countIn]??names[dancer.style]
+  }
+  const lead=1.68-.45*Math.min(1,beat/190)
+  $('beats').style.transform='translateY('+((beat%1-1)*travel*chart.step/lead)+'px)'
+  $('beats').style.backgroundSize='100% '+(travel*chart.step/lead)+'px'
   for(let i=round.cursor; i<chart.notes.length; i++) {
     const n=chart.notes[i]
     if (n.result) continue
@@ -234,7 +274,7 @@ function frame(ms) {
   if (document.hidden || ms-lastFrame<(playing?12:31)) return
   lastFrame=ms
   const t=wall()
-  const beat=playing ? tick() : t*1.6
+  const beat=playing ? tick() : t*2
   stage.draw(t,beat)
   dancer?.draw(t,beat,playing?round.combo:0,playing)
 }
@@ -245,14 +285,14 @@ async function init() {
   try {
     dancer=new Dancer($('chrille'))
     resize()
-    await dancer.load()
+    await Promise.all([dancer.load(),music.preload()])
     dancer.draw(wall(),0,0,false)
     $('play').querySelector('span').textContent='Play'
     $('play').disabled=false
   } catch (error) {
     console.error(error)
     $('error').hidden=false
-    $('error').textContent=dancer?'Chrille kunde inte laddas. Kontrollera anslutningen och försök igen.':'Spelet behöver WebGL 2. Öppna sidan i en webbläsare med 3D-stöd.'
+    $('error').textContent=dancer?'Chrille eller musiken kunde inte laddas. Kontrollera anslutningen och försök igen.':'Spelet behöver WebGL 2. Öppna sidan i en webbläsare med 3D-stöd.'
     $('play').querySelector('span').textContent='Ladda om'
     $('play').disabled=false
     $('play').onclick=()=>location.reload()

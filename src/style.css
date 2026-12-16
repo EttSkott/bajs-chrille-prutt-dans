@@ -131,3 +131,24 @@ h2 { font:400 clamp(24px,6.5vw,34px)/1.15 var(--display); margin:0 0 16px; color
   #track { top:20% }
   #judge { font-size:19px }
 }
+
+#mixer { display:flex; align-items:center; gap:12px; margin:20px auto; padding:12px 10px; background:#1506298c; border-radius:14px }
+#volume { min-width:55px; width:100%; height:34px; accent-color:var(--lime); touch-action:pan-x }
+#silence { flex:none; padding:8px; color:#e4ff83 }
+#life.danger div { background:#ff387a }
+#judge { z-index:3; top:-3%; font-size:clamp(25px,min(7.5vw,4.7dvh),48px); line-height:1 }
+#judge small { display:block; font-size:.55em; margin-top:.26em; color:white }
+#dance { font-size:clamp(14px,min(4.5vw,2.4dvh),25px) }
+.hot #hud #combo { color:#ffe75b; text-shadow:0 0 7px #ff5b00,0 -5px 14px #f20 }
+.hot #combo::after { content:'🔥'; display:inline-block; font-size:.87em; animation:flame .24s alternate infinite }
+@keyframes flame { to { transform:scaleY(1.2) rotate(9deg) } }
+.hot #highway { border-color:#ffae3c; box-shadow:0 0 24px #ff5100b5 }
+#grid { position:absolute; inset:0 4% var(--target); overflow:hidden; pointer-events:none; z-index:1; mask-image:linear-gradient(transparent,#000 20%) }
+#beats { height:155%; background:linear-gradient(#ecceff30 0 2px,transparent 2px); background-position:bottom }
+body[data-state=result] #track { visibility:hidden }
+@media (max-width:370px) {
+  #hud { left:3%; width:61% }
+  #tools { right:9px; gap:6px }
+  .circle { width:40px; height:40px }
+  #hud strong { font-size:16px }
+}

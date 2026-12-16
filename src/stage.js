@@ -185,10 +185,9 @@ export class Stage {
     return this.layout
   }
 
-  puff(t,lane) {
-    for(let i=0;i<11;i++) {
-      this.particles.push({t,side:lane<2?1:-1,v:.42+Math.random()*.55,dy:Math.random()*.48-.2,r:.05+Math.random()*.08})
-    }
+  puff(t,lane,style) {
+    this.particles.push({t,lane,style,side:lane<2?1:-1})
+    if (this.particles.length>6) this.particles.shift()
   }
 
   draw(t,beat) {
@@ -227,17 +226,64 @@ export class Stage {
       g.fillRect(-s*.007,-s*.014,s*.014,s*(.017+.018*Math.sin(a)))
       g.restore()
     }
-    this.particles=this.particles.filter(p=>t-p.t<.65)
-    for (const p of this.particles) {
-      const f=(t-p.t)/.65
-      if(f<0) continue
-      g.globalAlpha=Math.min(.92,3*(1-f))
-      const x=cx+p.side*s*(.075+p.v*f)
-      const py=y-s*(.4+p.dy*f+.24*f*f)
-      const r=p.r*s*(.45+f)
-      oval(g,x,py,r,r,'#9bfb33','#52923b',2)
-      oval(g,x-r*.28,py-r*.38,r*.36,r*.23,'#deff7a')
+    this.particles=this.particles.filter(p=>t-p.t<.96)
+    for (const puff of this.particles) this.smoke(g,puff,t-puff.t)
+  }
+
+  smoke(g,{side,lane,style},age) {
+    const {w,cx,y,s}=this.layout
+    const f=Math.max(0,age/.96)
+    const pop=1-(1-Math.min(1,f*3))**3
+    const x=cx+side*Math.min(s*(.19+.23*pop+.12*f),w*.335)
+    const py=y-s*(.405+.13*f+.17*f*f+(lane===2?.1:lane===1?-.08:0))
+    const r=s*(.084+.061*pop+.025*f)
+    const edge='#285715', green='#aafa18'
+    g.save()
+    g.globalAlpha=Math.min(1,3.8*(1-f))
+    // Rocket smoke, target rings, exhaust trail or bouncing ping pong balls.
+    for(let i=0;i<8;i++) {
+      const a=i/8*tau+f*2
+      const spread=(.12+.17*f)*s
+      let dx=spread*Math.cos(a), dy=spread*Math.sin(a)
+      if(style===0) dy=dy*.65+f*.08*s
+      if(style===2) { dx=side*s*(i/15-.24); dy=s*.06*Math.sin(i+f*14) }
+      if(style===3) dy-=Math.abs(Math.sin(i+f*10))*s*.12
+      const radius=s*(.013+.011*(i%3))
+      oval(g,x+dx,py+dy,radius,radius,i%2?green:'#efff76',edge,2)
     }
-    g.globalAlpha=1
+    if(style===1) oval(g,x,py,r*1.72,r*1.72,null,'#eaff52',s*.017)
+    g.lineCap='round'
+    for(const d of [-1,0,1]) {
+      const sx=x+d*r*.63, sy=py-r*.91
+      g.beginPath()
+      g.moveTo(sx,sy)
+      g.bezierCurveTo(sx-r*.47,sy-r*.39,sx+r*.41,sy-r*.47,sx+r*.12,sy-r*.93)
+      stroke(g,edge,r*.16)
+      stroke(g,green,r*.086)
+    }
+    for(const outline of [true,false]) {
+      for(let i=0;i<9;i++) {
+        const a=tau*i/9+f*.8
+        const radius=r*(.54+.06*Math.sin(i*8+age*12))
+        oval(g,x+Math.cos(a)*r*.77,py+Math.sin(a)*r*.54,radius,radius,
+          outline?edge:green,outline?edge:null,r*.18)
+      }
+      oval(g,x,py,r,r*.79,outline?edge:green)
+    }
+    oval(g,x-r*.41,py-r*.69,r*.29,r*.13,'#edff92')
+    g.translate(x,py)
+    g.rotate(-side*.19)
+    g.textAlign='center'
+    g.textBaseline='middle'
+    g.font=Math.max(15,s*.072)+'px Bungee, sans-serif'
+    g.lineJoin='round'
+    g.lineWidth=Math.max(3,s*.014)
+    g.strokeStyle='#200b2f'
+    g.fillStyle='#fffdd8'
+    const word=[['BRÖÖT!','PLÖPP!','FJONG!','PRRRT!'],['HONK!','SPLATT!','PRÖÖ!','PÖFF!'],
+      ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!']][style][lane]
+    g.strokeText(word,0,0)
+    g.fillText(word,0,0)
+    g.restore()
   }
 }

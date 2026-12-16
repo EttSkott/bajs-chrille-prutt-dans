@@ -1,36 +1,18 @@
-name: Prepare mobile assets
-on:
-  push:
-    branches: [main]
+name: Check mobile choreography
+on: push
 permissions:
-  contents: write
+  contents: read
 jobs:
-  render:
+  preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Render the original song and five samples
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          bash scripts/music.sh
-          ffmpeg -loglevel error -i public/audio/baktryck.mp3 -ss 15 -t 9 -ar 22050 -ac 1 tmp/mix.wav
-          echo BEGIN_MIX
-          base64 -w 200 tmp/mix.wav
-          echo END_MIX
-          echo BEGIN_PUFF
-          base64 -w 200 tmp/puff-0.wav
-          echo END_PUFF
-      - name: Reduce the rigged mesh
-        run: bash scripts/model.sh
-      - name: Save reproducible mobile assets
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/audio/ public/model/chrille.glb -f
-          git commit -m "Render Baktryck, pitched effects and mobile dance rig"
-          git push origin HEAD:main
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install chromium --only-shell
+      - run: node test/gallery.mjs

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 
 // Include Vite's hashed output in the offline cache, even on first install.
 const paths=['./', './manifest.webmanifest','./icon-192.png','./icon-512.png']
-for (const dir of ['assets','model']) {
+for (const dir of ['assets','model','audio']) {
   for (const name of await readdir('dist/'+dir)) paths.push('./'+dir+'/'+name)
 }
 const hash=createHash('sha256')

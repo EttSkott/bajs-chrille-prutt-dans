@@ -57,6 +57,7 @@
       </div>
       <div id="dance"></div>
       <div id="track">
+        <div id="grid"><div id="beats"></div></div>
         <div id="highway"></div>
         <div id="pads"></div>
         <div id="judge"></div>
@@ -66,6 +67,11 @@
     <dialog id="panel" aria-labelledby="heading">
       <h2 id="heading"></h2>
       <div id="details"></div>
+      <div id="mixer" hidden>
+        <label for="volume">Volym</label>
+        <input id="volume" type="range" min="0" max="100" value="85">
+        <button id="silence">Stäng av</button>
+      </div>
       <button id="confirm" class="primary"></button>
       <button id="back">Till menyn</button>
     </dialog>
