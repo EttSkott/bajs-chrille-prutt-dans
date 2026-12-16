@@ -66,7 +66,7 @@ export class ToiletDJ {
   draw(t,beat,jet,rave) {
     if(rave && this.cue<cues.length && beat>=cues[this.cue][0]) {
       const [,line]=cues[this.cue++]
-      if(t-this.splashAt>1) this.say(t,line)
+      if(t-this.splashAt>1) this.say(t,line,2.4)
     }
     const bounce=Math.sin(Math.PI*beat)**2
     const party=this.combos>0 || jet

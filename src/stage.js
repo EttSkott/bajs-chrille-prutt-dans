@@ -177,7 +177,7 @@ function drop(g,{cx,y,s},beat) {
       fill(g,i%2?'#a6ff2b':'#6dffff')
     }
     g.globalAlpha=p
-    oval(g,cx,y,s*(.42+.2*kick),s*(.075+.05*kick),null,'#fbff94',s*.015)
+    if(d===1)oval(g,cx,y,s*(.42+.2*kick),s*(.075+.05*kick),null,'#fbff94',s*.015)
     for(let i=0;i<4;i++) {
       const a=phase-i*.54
       if(a<0 || a>3.64)continue

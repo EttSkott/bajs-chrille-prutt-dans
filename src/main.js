@@ -37,7 +37,7 @@ $('songs').onclick=()=>{
   rave=!rave
   try {localStorage.setItem('pruttdans.låt',rave?'muzz':'baktryck')}catch{}
   selectTrack()
-  selected=rave?5:0
+  selected=rave?names.length-1:0
   preview()
   $('songLabel').animate([{scale:1.26},{scale:1}],{duration:260})
 }
@@ -78,7 +78,7 @@ $('nextMix').onclick=()=>{
   playlist.play(true)
 }
 
-let selected=rave?5:0, previewStart=0, startBeat=0
+let selected=rave?names.length-1:0, previewStart=0, startBeat=0
 function preview(delta=0) {
   selected=(selected+delta+names.length)%names.length
   $('styleName').textContent=names[selected]

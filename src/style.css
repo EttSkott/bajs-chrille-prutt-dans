@@ -288,3 +288,7 @@ body:not([data-state=playing]) :is(#dj,#shout) { display:none }
   #shout { top:24%; font-size:11px }
   #game.quip #shout::before { display:none }
 }
+
+@media (max-height:620px) and (orientation:portrait) {
+  #shout { top:calc(var(--top) + 52px); font-size:12px }
+}

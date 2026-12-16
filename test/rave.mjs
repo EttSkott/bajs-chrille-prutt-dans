@@ -11,6 +11,7 @@ try {
   await mkdir('test-output',{recursive:true})
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const errors=[]
+  page.on('console',m=>{ if(m.type()==='error') {errors.push(m.text().slice(0,800));console.error(m.text().slice(0,800))} })
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   await page.addInitScript(()=>{
     window.playhead=0

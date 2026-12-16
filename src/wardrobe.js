@@ -95,6 +95,15 @@ export class Wardrobe {
       if(!face && !shirt && !['PaintWhite','Kohl','Carmine','Crimson','Denim_Albedo','Silver','Trim','Lace','Jersey','Stitch'].includes(name))return
       const item={mesh,original,name,flag,shirt,face,alt:face?bareFace(mesh):original.clone()}
       if(shirt) {
+        // Use the opposite horizontal direction on the back of the top.
+        // Flip per pixel so triangles at the side seams never stretch the logo.
+        item.alt.onBeforeCompile=shader=>{
+          shader.vertexShader='varying float printDepth;\n'+shader.vertexShader.replace(
+            '#include <begin_vertex>','#include <begin_vertex>\nprintDepth = position.z;')
+          const print=THREE.ShaderChunk.map_fragment.replaceAll('vMapUv','printUV')
+          shader.fragmentShader='varying float printDepth;\n'+shader.fragmentShader.replace(
+            '#include <map_fragment>', 'vec2 printUV = vec2(printDepth < 0. ? 1.-vMapUv.x : vMapUv.x, vMapUv.y);\n'+print)
+        }
         const pos=mesh.geometry.attributes.position
         const coords=[]
         for(let i=0;i<pos.count;i++) coords.push(.5+.5*pos.getX(i),.5+.5*pos.getY(i))
