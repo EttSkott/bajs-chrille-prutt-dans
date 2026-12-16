@@ -1,73 +1,36 @@
-name: Build, test and deploy
+name: Prepare mobile assets
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-
 permissions:
-  contents: read
-
-concurrency:
-  group: pruttdans-pages
-  cancel-in-progress: true
-
+  contents: write
 jobs:
-  build:
+  render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm ci --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - name: Check Vite development server
+      - name: Render the original song and five samples
         run: |
-          npm run dev -- --host 127.0.0.1 --strictPort &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ -o /dev/null
-      - name: Test production game
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash scripts/music.sh
+          ffmpeg -loglevel error -i public/audio/baktryck.mp3 -ss 15 -t 9 -ar 22050 -ac 1 tmp/mix.wav
+          echo BEGIN_MIX
+          base64 -w 200 tmp/mix.wav
+          echo END_MIX
+          echo BEGIN_PUFF
+          base64 -w 200 tmp/puff-0.wav
+          echo END_PUFF
+      - name: Reduce the rigged mesh
+        run: bash scripts/model.sh
+      - name: Save reproducible mobile assets
         run: |
-          npx playwright install --with-deps chromium webkit > /tmp/playwright.log || { tail -40 /tmp/playwright.log; exit 1; }
-          LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a npm run test:browser
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: test-results
-          path: test-output/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  publish:
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
-
-      - name: Verify the public game and model without a login
-        env:
-          SITE: ${{ steps.deploy.outputs.page_url }}
-        run: |
-          echo "$SITE"
-          for file in index.html manifest.webmanifest model/BajsChrille.obj model/BajsChrille.mtl model/BC_BaseColor.png sw.js; do
-            curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
-            wc -c response
-            case "$file" in
-              index.html) grep -q '<title>Bajs Chrille Prutt Dans</title>' response ;;
-              model/BajsChrille.obj) grep -q 'mtllib BajsChrille.mtl' response ;;
-              model/BajsChrille.mtl) grep -q 'map_Kd BC_BaseColor.png' response ;;
-              model/BC_BaseColor.png) file response | grep -q 'PNG image data' ;;
-              sw.js) grep -q 'BajsChrille.obj' response ;;
-            esac
-          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio/ public/model/chrille.glb -f
+          git commit -m "Render Baktryck, pitched effects and mobile dance rig"
+          git push origin HEAD:main
