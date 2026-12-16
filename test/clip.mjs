@@ -6,7 +6,7 @@ await server.listen()
 const browser=await chromium.launch()
 try {
   const page=await browser.newPage()
-  await page.goto('http://127.0.0.1:5173/public/icon.svg')
+  await page.goto('http://127.0.0.1:5173/blank.html')
   const frames=await page.evaluate(async()=>{
     const {drawIntro}=await import('/src/intro.js')
     const {sprites}=await import('/src/pixels.js')
