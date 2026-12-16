@@ -2,9 +2,7 @@
 const prefix = 'pruttdans-'
 const cacheName = prefix + 'BUILD_ID'
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([
-    './', './manifest.webmanifest', './icon-192.png', './icon-512.png'
-  ])))
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(/*ASSETS*/[])))
 })
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

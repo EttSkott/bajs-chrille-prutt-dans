@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "node scripts/assets.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/cache.mjs",
     "preview": "vite preview",
     "test": "node --test test/round.test.js",
     "test:browser": "node test/browser.mjs"

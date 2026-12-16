@@ -1,0 +1,243 @@
+// Static scenery is drawn once per layout change. The second canvas only
+// animates the lamps, confetti and gas. Coordinates are in CSS pixels.
+const tau = Math.PI * 2
+const pink = '#ff319c', cyan = '#37eeff', purple = '#9b48ff', dark = '#100525'
+const palette = [pink, cyan, '#ffe34d', '#a8fb36', '#cc74ff']
+function fill(g, style) { g.fillStyle = style; g.fill() }
+function stroke(g, style, width) { g.strokeStyle = style; g.lineWidth = width; g.stroke() }
+function oval(g,x,y,w,h,color,line,lw) {
+  g.beginPath()
+  g.ellipse(x,y,w,h,0,0,tau)
+  if (color) fill(g,color)
+  if (line) stroke(g,line,lw)
+}
+function path(g,points) {
+  g.beginPath()
+  for (const [x,y] of points) g.lineTo(x,y)
+}
+function glow(g,x,y,r,color) {
+  const gradient = g.createRadialGradient(x,y,0,x,y,r)
+  gradient.addColorStop(0,color)
+  gradient.addColorStop(1,color.slice(0,7)+'00')
+  oval(g,x,y,r,r,gradient)
+}
+
+function speaker(g,x,y,size,sign) {
+  g.save()
+  g.translate(x,y)
+  g.rotate(sign * .075)
+  g.scale(size,size)
+  g.lineJoin = 'round'
+  g.fillStyle = '#211041'
+  g.fillRect(-.53,-2.16,1.06,2.18)
+  g.strokeStyle = '#9145dc'
+  g.lineWidth = .045
+  g.strokeRect(-.53,-2.16,1.06,2.18)
+  g.fillStyle = '#100826'
+  g.fillRect(-.48,-2.1,.96,2.06)
+  for(const [dy,r] of [[-.58,.43],[-1.45,.31],[-1.95,.09]]) {
+    oval(g,0,dy,r,r,'#17092b','#452676',.048)
+    oval(g,0,dy,r*.83,r*.83,'#2d1253',sign<0?cyan:pink,.027)
+    oval(g,0,dy,r*.65,r*.65,'#150c2c','#6a3590',.016)
+    oval(g,0,dy,r*.32,r*.32,'#452074','#bc68ee',.013)
+    oval(g,0,dy-r*.14,r*.2,r*.07,'#af5ced66')
+  }
+  g.restore()
+}
+
+function crowd(g,w,base,unit,random) {
+  for (let row=0; row<2; row++) {
+    const color = row ? '#0d0421':'#340948'
+    for (let x=0; x<w+unit; x+=unit*(.26+random()*.2)) {
+      const y = base - unit*(.38+random()*.3-row*.23)
+      oval(g,x,y,unit*.146,unit*.168,color)
+      oval(g,x,base,unit*.26,base-y-unit*.04,color)
+      for (const d of [-1,1]) {
+        if (random()<.45) continue
+        const tip = x+unit*d*(.23+random()*.27)
+        const top = y-unit*(.13+random()*.38)
+        g.lineCap='round'
+        path(g,[[x,y+unit*.36],[x+d*.27*unit,y+unit*.14],[tip,top]])
+        stroke(g,color,unit*.105)
+        oval(g,tip,top,unit*.075,unit*.093,color)
+        if(random()<.36) {
+          path(g,[[tip,top],[tip+d*unit*.12,top-unit*.33]])
+          stroke(g,random()>.5?pink:cyan,unit*.038)
+        }
+      }
+    }
+  }
+}
+
+function floor(g,w,h,cx,y,s) {
+  g.fillStyle = '#170732'
+  g.fillRect(0,y,w,h-y)
+  const tile = s*.34
+  let z=0
+  for (let row=0;row<20 && y+z<h;row++) {
+    const next = z+s*.049*1.35**row
+    const a=tile*(.56+z/s*1.72), b=tile*(.56+next/s*1.72)
+    const count=Math.ceil(w/a)
+    for (let i=-count; i<count; i++) {
+      path(g,[[cx+i*a,y+z],[cx+(i+1)*a,y+z],[cx+(i+1)*b,y+next],[cx+i*b,y+next]])
+      g.closePath()
+      fill(g,['#2d1678','#9222ac','#5021aa','#1950aa','#3e147c','#aa1b91','#3036af'][Math.abs(5*i+row*3)%7])
+      stroke(g,'#0e032b',Math.max(3,s*.014))
+      stroke(g,'#bb89ff77',1)
+    }
+    z=next
+  }
+  const shade=g.createLinearGradient(0,y,0,h)
+  shade.addColorStop(0,'#1c053300')
+  shade.addColorStop(.42,'#21063e42')
+  shade.addColorStop(1,'#0f0426ef')
+  g.fillStyle=shade
+  g.fillRect(0,y,w,h-y)
+}
+function backdrop(g,{w,h,cx,y,s,wide}) {
+  let seed=127
+  const random=()=>((seed=seed*16807%2147483647)/2147483647)
+  const base=y-.115*s
+  const sky=g.createLinearGradient(0,0,0,base)
+  sky.addColorStop(0,'#100528')
+  sky.addColorStop(.52,'#421080')
+  sky.addColorStop(.9,'#a11bc5')
+  sky.addColorStop(1,'#ff57bc')
+  g.fillStyle=sky
+  g.fillRect(0,0,w,h)
+  glow(g,cx,y-.45*s,s*1.1,'#f038ff9b')
+  for(let i=0;i<190;i++) {
+    const x=random()*w, top=random()*base, r=.5+random()*1.5
+    oval(g,x,top,r,r,'#ffd7ff7c')
+  }
+  for(const d of [-1,1]) {
+    const edge=cx+d*Math.min(w*.48,s*1.64)
+    const col=d<0?cyan:pink
+    for(let i=0;i<4;i++) {
+      const px=edge-d*i*s*.32
+      const bottom=cx+d*s*(i-1)*.84
+      path(g,[[px,0],[bottom-.25*s,base],[bottom+.25*s,base]])
+      fill(g,i%2?'#e048fc20':col+'29')
+    }
+    for(let i=0;i<14;i++) {
+      const x=cx+d*(.28+i*.115)*s
+      const bars=3+Math.floor(random()*10)
+      for(let j=0;j<bars;j++) {
+        g.fillStyle=(j>8?'#ffd34c':j>5?pink:'#b772ff')+'ba'
+        g.fillRect(x,base-j*.06*s,.075*s,.04*s)
+      }
+    }
+  }
+
+  // LED hoop and dotted marquee behind the dancer.
+  const cy=y-.466*s
+  for(const [r,color,thickness] of [[.66,'#591485',.065],[.68,'#ff69df',.009],[.62,cyan,.012],[.52,pink,.024],[.495,'#ffb3da',.006]]) {
+    oval(g,cx,cy,r*s,r*s,null,color,s*thickness)
+  }
+  for(let i=0;i<72;i++) {
+    const a=i/72*tau
+    oval(g,cx+.652*s*Math.cos(a),cy+.652*s*Math.sin(a),s*.01,s*.01,'#f8cbff')
+  }
+  glow(g,cx,cy,s*.53,'#fc8df8bd')
+  const offset=Math.min(s*.93, w*(wide?.205:.45))
+  for (const d of [-1,1]) {
+    const x=cx+d*offset
+    speaker(g,x,base-.034*s,Math.min(w*.235,s*.37),d)
+    if (w>2.65*s) speaker(g,x+d*.43*s,base-.015*s,s*.27,d)
+    glow(g,x,base-.1*s,.3*s,d<0?'#29a4ff87':'#ff158e94')
+  }
+  crowd(g,w,base,s*.21,random)
+  floor(g,w,h,cx,base,s)
+  // Low drum riser and contact shadow.
+  const rx=.598*s
+  oval(g,cx,y+.065*s,rx,.131*s,'#140428','#5a1488',s*.025)
+  oval(g,cx,y+.047*s,rx,.14*s,'#2e0c61',pink,s*.013)
+  oval(g,cx,y+.016*s,rx,.14*s,'#472484','#ff91fc',s*.014)
+  oval(g,cx,y+.012*s,rx*.94,.119*s,'#6628b3',cyan,s*.006)
+  oval(g,cx,y+.012*s,rx*.75,.092*s,'#8e48cd','#ca62e1',s*.004)
+  oval(g,cx,y+.01*s,s*.288,.042*s,'#1a063594')
+}
+
+export class Stage {
+  constructor() {
+    this.base=document.querySelector('#venue')
+    this.fx=document.querySelector('#lights')
+    this.particles=[]
+  }
+
+  resize(playing) {
+    const {width:w,height:h}=this.base.getBoundingClientRect()
+    const landscape=w/h>=1.1
+    const wide=landscape && playing
+    const short=landscape && h<=480 && !playing
+    const cx=wide?w*.25:short?w*.27:w/2
+    const y=h*(wide?.846:playing?.443:short?.83:h<620?.697:.704)
+    const s=Math.min(w*(wide||short?.405:.815),h*(wide?.54:playing?.293:short?.65:.41))
+    const ratio=Math.min(devicePixelRatio,1.5,1800/Math.max(w,h))
+    for (const el of [this.base,this.fx]) {
+      el.width=Math.round(w*ratio)
+      el.height=Math.round(h*ratio)
+      el.getContext('2d').scale(ratio,ratio)
+    }
+    this.layout={w,h,cx,y,s,wide}
+    backdrop(this.base.getContext('2d'),this.layout)
+    this.particles.length=0
+    return this.layout
+  }
+
+  puff(t,lane) {
+    for(let i=0;i<11;i++) {
+      this.particles.push({t,side:lane<2?1:-1,v:.42+Math.random()*.55,dy:Math.random()*.48-.2,r:.05+Math.random()*.08})
+    }
+  }
+
+  draw(t,beat) {
+    const {w,h,cx,y,s,wide}=this.layout
+    const g=this.fx.getContext('2d')
+    g.clearRect(0,0,w,h)
+    const pulse=(1-beat%1)**3
+    for(const d of [-1,1]) {
+      const col=d<0?cyan:pink
+      const x=cx+d*Math.min(w*(wide?.205:.415),s*1.12)
+      const top=Math.max(h*.116,y-1.22*s)
+      const target=cx+d*s*(.37+.28*Math.sin(t*1.75))
+      const beam=g.createLinearGradient(x,top,target,y)
+      beam.addColorStop(0,col+'a6')
+      beam.addColorStop(1,col+'00')
+      g.globalAlpha=.6+pulse*.36
+      path(g,[[x-s*.049,top],[x+s*.049,top],[target+s*.29,y],[target-s*.29,y]])
+      fill(g,beam)
+      g.globalAlpha=1
+      glow(g,x,top,s*(.23+pulse*.092),col)
+      oval(g,x,top,s*.05,s*.026,'#fff')
+      for(let j=0;j<5;j++) {
+        const px=x+d*(j-2)*s*.112
+        oval(g,px,top-s*.1,s*.017,s*.017,(j+Math.floor(beat))%2?col:'#fff')
+      }
+    }
+    for(let i=0;i<52;i++) {
+      const x=((.5+i*.618)%1)*w
+      const a=i*53+t*(.4+i%4*.2)
+      const py=(i*.382%1)*y
+      g.save()
+      g.translate(x+s*.045*Math.sin(a),py+Math.cos(a)*s*.04)
+      g.rotate(a)
+      g.fillStyle=palette[i%5]
+      g.globalAlpha=.8
+      g.fillRect(-s*.007,-s*.014,s*.014,s*(.017+.018*Math.sin(a)))
+      g.restore()
+    }
+    this.particles=this.particles.filter(p=>t-p.t<.65)
+    for (const p of this.particles) {
+      const f=(t-p.t)/.65
+      if(f<0) continue
+      g.globalAlpha=Math.min(.92,3*(1-f))
+      const x=cx+p.side*s*(.075+p.v*f)
+      const py=y-s*(.4+p.dy*f+.24*f*f)
+      const r=p.r*s*(.45+f)
+      oval(g,x,py,r,r,'#9bfb33','#52923b',2)
+      oval(g,x-r*.28,py-r*.38,r*.36,r*.23,'#deff7a')
+    }
+    g.globalAlpha=1
+  }
+}

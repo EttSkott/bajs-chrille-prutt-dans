@@ -16,19 +16,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: Validate character and record dependency versions
+      - run: npm test
+      - run: npm run build
+      - name: Check Vite development server
         run: |
-          ls -l public/model/
-          npm ls --depth=0
-      - name: Inspect bounds and dependency lock
+          npm run dev -- --host 127.0.0.1 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ -o /dev/null
+      - name: Test production game
         run: |
-          awk '/^o / {name=$2} /^v / {for(i=2;i<=4;i++){key=name":"i; if(!(key in lo)||$i<lo[key])lo[key]=$i; if(!(key in hi)||$i>hi[key])hi[key]=$i}} END {for(k in lo)print k,lo[k],hi[k]}' public/model/BajsChrille.obj
-          file public/model/BC_BaseColor.png
-          echo BEGIN_LOCK
-          base64 -w 120 package-lock.json
-          echo END_LOCK
+          npx playwright install --with-deps chromium webkit > /tmp/playwright.log || { tail -40 /tmp/playwright.log; exit 1; }
+          LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a npm run test:browser
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: test-results
+          path: |
+            test-output/
+            package-lock.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
