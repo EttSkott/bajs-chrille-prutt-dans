@@ -17,6 +17,8 @@ try {
   page.on('console',m=>{if(m.type()==='error') console.error(m.text().slice(0,200))})
   await page.addInitScript(()=>{
     window.playhead=0
+    // Keep particle lifetimes independent of screenshot speed on the software GPU.
+    performance.now=()=>window.playhead*1000
     window.AudioContext=class extends window.AudioContext {
       get currentTime(){ return window.playhead }
     }
@@ -61,7 +63,7 @@ try {
       await capture('combo-'+n)
       if(n===5) {
         const cloud=page.locator('.gas').last()
-        const rect=await cloud.boundingBox()
+        const rect=await cloud.boundingBox({timeout:3000})
         console.log('Target',await cloud.evaluate(el=>{
           const r=el.getBoundingClientRect()
           return [r.x,r.y,r.width,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.className]
@@ -70,12 +72,13 @@ try {
         console.log('Popped',await page.locator('#judge').textContent(),await page.locator('.gas').count())
         await page.waitForFunction(()=>document.querySelector('#chrille').style.transform.includes('scale('),null,{timeout:3000})
         assert.equal(await page.locator('#combo').textContent(),'5×')
-        await page.waitForTimeout(170)
+        await page.evaluate(()=>window.playhead+=.28)
+        await page.waitForTimeout(110)
         await capture('flight')
       }
       if(n===8) {
         await page.evaluate(t=>window.playhead=t,chart.notes[8].time-.49)
-        await page.waitForSelector('.tail')
+        await page.waitForSelector('.tail',{timeout:3500})
         await capture('hold')
       }
       if(n===9) assert.equal((await page.locator('#score').textContent()).replace(/\s/g,''),'1000')
