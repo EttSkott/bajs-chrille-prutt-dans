@@ -1,50 +1,57 @@
+// Deterministic portrait captures. Only this test advances the audio clock
+// manually. browser.mjs exercises actual playback, input and the audio gate.
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
-const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}})
-await server.listen()
+import { preview } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { song } from '../src/song.js'
+import { names } from '../src/moves.js'
+
+const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
 try {
+  await mkdir('test-output',{recursive:true})
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
-  page.on('pageerror',e=>console.error('ERROR',e.stack))
-  page.on('console',m=>console.log('Console',m.text().slice(0,400)))
-  await page.goto('http://127.0.0.1:5173/')
-  await page.waitForSelector('#play:enabled',{timeout:15000})
-  const shot=async label=>{
-    const data=await page.screenshot({path:'tmp/'+label+'.jpg',type:'jpeg',quality:85})
-    console.log('SHOT_'+label+'\n'+data.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
-  }
-  await shot('menu')
-  await page.tap('#play')
-  await page.waitForSelector('body[data-state=playing]',{timeout:8000})
-  console.log('Playing')
-  await page.evaluate(async()=>{
-    const {Dancer}=await import('/src/dancer.js')
-    const {Stage}=await import('/src/stage.js')
-    const {names}=await import('/src/moves.js')
-    const {song}=await import('/src/song.js')
-    const chart=song()
-    let actor,scene
-    const draw=Dancer.prototype.draw
-    const stageDraw=Stage.prototype.draw
-    Dancer.prototype.draw=function(){actor=this}
-    Stage.prototype.draw=function(){scene=this}
-    while(!actor) await new Promise(requestAnimationFrame)
-    console.log('Triangles',actor.renderer.info.render.triangles,'draws',actor.renderer.info.render.calls)
-    const buttons=document.querySelectorAll('.pad')
-    window.showMove=async (i,beat,hit)=>{
-      const t=performance.now()/1000
-      actor.style=i
-      actor.event={t:t-.135,lane:hit,miss:hit===4}
-      if(hit===-1) actor.reset()
-      scene.particles=[]
-      if(hit>=0 && hit<4) scene.puff(t-.16,hit,i)
-      stageDraw.call(scene,t,beat)
-      draw.call(actor,t,beat,0,true)
-      document.querySelector('#dance').textContent=names[i]
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  page.on('console',m=>{if(m.type()==='error') console.error(m.text().slice(0,200))})
+  await page.addInitScript(()=>{
+    window.playhead=0
+    window.AudioContext=class extends window.AudioContext {
+      get currentTime(){ return window.playhead }
     }
   })
-  for(const [label,i,beat,lane] of [['shuffle',0,4.52,-1],['kick',0,5.25,0],['squat',1,10.6,1],['rocket',2,14.4,2],['lean',3,20.2,3],['miss',0,5.4,4]]) {
-    await page.evaluate(args=>window.showMove(...args),[i,beat,lane])
-    await shot(label)
+  await page.goto('http://127.0.0.1:4173/')
+  await page.waitForSelector('#play:enabled',{timeout:15000})
+  await page.tap('#sound')
+  await page.tap('#play')
+  await page.waitForSelector('body[data-state=playing]',{timeout:8000})
+  const chart=song()
+  let previous=0
+  for(const n of [5,8,11,18,25,chart.notes.length]) {
+    const notes=chart.notes.slice(previous,n)
+    const result=await page.evaluate(async notes=>{
+      for(const note of notes) {
+        window.playhead=note.time+.18
+        const pad=document.querySelectorAll('.pad')[note.lane]
+        pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))
+      }
+      window.playhead+=.14
+      await new Promise(requestAnimationFrame)
+      return [document.querySelector('#dance').textContent,document.querySelector('#combo').textContent]
+    },notes)
+    assert.deepEqual(result,[names[Math.floor(n/8)%4],n+'×'])
+    if(n<chart.notes.length) {
+      await page.waitForTimeout(85)
+      const data=await page.screenshot({path:'test-output/combo-'+n+'.jpg',type:'jpeg',quality:84})
+      if(process.env.REVIEW_FRAMES) console.log('SHOT_'+n+'\n'+data.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+    }
+    previous=n
   }
+  await page.evaluate(()=>window.playhead=97)
+  await page.waitForSelector('body[data-state=result]',{timeout:4000})
+  assert.equal(await page.locator('#heading').textContent(),'Låten klar!')
+  assert.equal(await page.locator('.note').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('Passed full chart, all four unlocks and empty track on win')
 } finally { await browser.close(); await server.close() }

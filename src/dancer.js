@@ -65,8 +65,8 @@ export class Dancer {
     this.body.position.y=p.jump
     this.zoom+=((playing?1.045+Math.min(combo,30)*.003:1.04)-this.zoom)*.1
     const shake=k*.035
-    this.camera.position.set(shake*Math.sin(t*84),1.63+shake*Math.cos(t*92),6.21/this.zoom)
-    this.camera.lookAt(shake*Math.cos(t*68),.98+p.jump*.34+shake*Math.sin(t*73),0)
+    this.camera.position.set(shake*Math.sin(t*84),1.63+shake*Math.cos(t*92),6.21/this.zoom+p.jump*.94)
+    this.camera.lookAt(shake*Math.cos(t*68),.98+p.jump*.55+shake*Math.sin(t*73),0)
     this.renderer.render(this.scene,this.camera)
   }
 }

@@ -163,6 +163,7 @@ export class Stage {
     this.base=document.querySelector('#venue')
     this.fx=document.querySelector('#lights')
     this.particles=[]
+    this.paper=[]
   }
 
   resize(playing) {
@@ -185,7 +186,10 @@ export class Stage {
     return this.layout
   }
 
-  puff(t,lane,style) {
+  puff(t,lane,style,combo) {
+    if (combo && combo%8===0) this.paper=Array.from({length:14},(_,i)=>({
+      t, d:i%2?1:-1, speed:.32+Math.random()*.55, lift:1.55+Math.random()*1.25, i
+    }))
     this.particles.push({t,lane,style,side:lane<2?1:-1})
     if (this.particles.length>6) this.particles.shift()
   }
@@ -227,6 +231,38 @@ export class Stage {
       g.restore()
     }
     this.particles=this.particles.filter(p=>t-p.t<.96)
+    if(this.paper.length) this.paper=this.paper.filter(p=>t-p.t<1.17)
+    for (const p of this.paper) {
+      const dt=t-p.t
+      const x=cx+s*p.d*(.08+p.speed*dt)
+      const py=y-s*(.4+p.lift*dt-2.7*dt*dt)
+      g.save()
+      g.globalAlpha=Math.min(1,Math.max(0,(1.17-dt)*3))
+      g.translate(x,py)
+      g.rotate(dt*9*p.d+p.i)
+      g.scale(s*.048,s*.048)
+      if (p.i%3) {
+        // Tiny rolls of toilet paper thrown from the stage.
+        g.fillStyle='#efeaff'
+        g.fillRect(-.9,-.72,1.8,1.45)
+        g.fillStyle='#c9a1ec'
+        g.fillRect(.53,-.68,.37,1.35)
+        oval(g,0,-.66,.9,.42,'#fff')
+        oval(g,0,-.66,.39,.2,'#75446c')
+        path(g,[[-.9,.45],[-1.42,1.44],[-.12,1.26],[.4,.4]])
+        fill(g,'#fff')
+      } else {
+        for(const [dy,r] of [[.5,1.16],[-.08,.87],[-.58,.53]]) {
+          oval(g,0,dy,r,.46,'#ab5020','#4c1b19',.12)
+        }
+        for(const d of [-1,1]) {
+          oval(g,d*.4,.04,.235,.29,'white')
+          oval(g,d*.4,.09,.12,.17,dark)
+        }
+        oval(g,0,.53,.26,.16,dark)
+      }
+      g.restore()
+    }
     for (const puff of this.particles) this.smoke(g,puff,t-puff.t)
   }
 

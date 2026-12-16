@@ -53,8 +53,9 @@ window.addEventListener('resize',resize)
 window.visualViewport?.addEventListener('resize',resize)
 
 function switchTo(next) {
+  const refresh=(state==='menu')!==(next==='menu')
   state = document.body.dataset.state = next
-  resize()
+  if (refresh) resize()
 }
 
 function dialog(title,html,action,onConfirm,back=true) {
@@ -120,7 +121,7 @@ document.addEventListener('visibilitychange', () => {
 
 function pause() {
   if (state!=='playing') return
-  pausedAt = now()
+  pausedAt = Math.max(0,now())
   music.stop()
   switchTo('paused')
   dialog('Paus','<p>Vädrar lokalen…</p>','Fortsätt',()=>play(true))
@@ -159,6 +160,7 @@ $('play').onclick = () => play()
 
 function clearTrack() {
   $('highway').replaceChildren()
+  stage.paper=[]
   $('judge').getAnimations().forEach(a=>a.cancel())
   $('judge').replaceChildren()
   $('game').classList.remove('hot')
@@ -202,17 +204,17 @@ function feedback(events) {
     else {
       if (note.combo && note.combo%8===0) {
         dancer.style=(dancer.style+1)%names.length
-        $('dance').animate([{scale:'1.4',color:'#bcff34'},{scale:'1'}],{duration:540})
+        $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
       music.hit(note.beat,note.lane,note.combo,dancer.style)
-      stage.puff(t,note.lane,dancer.style)
+      stage.puff(t,note.lane,dancer.style,note.combo)
     }
     dancer.pose(t,note,note.combo)
   }
   const last=events[events.length-1]
   const judge=$('judge')
   const combo=round.combo
-  const joke=combo===0?'Läckage!':combo%8===0?'Ny dans!':combo%4===0
+  const joke=combo===0?['Läckage!','Bromsspår!','Aj, min ring!','Blötfis!'][round.miss%4]:combo%8===0?'Ny dans!':combo%4===0
     ? ['Rumptrumpet!','Kalsongkaos!','Brun dimma!','Tarmageddon!','Ring en rörmokare!'][Math.floor(combo/4)%5]:''
   judge.innerHTML='<span>'+last.result+'!</span>'+(joke?'<small>'+joke+'</small>':'')
   judge.style.color={perfect:'#baff31',good:'#46eeff',miss:'#ff599d'}[last.result]
@@ -273,6 +275,7 @@ function frame(ms) {
   const playing=state==='playing'
   if (document.hidden || ms-lastFrame<(playing?12:31)) return
   lastFrame=ms
+  if (state==='paused') return
   const t=wall()
   const beat=playing ? tick() : t*2
   stage.draw(t,beat)
