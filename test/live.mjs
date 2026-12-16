@@ -1,98 +1,126 @@
-// Run the public game under both browser autoplay policies. Nothing is
-// clicked until we have observed what the menu does after the full intro.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {setTimeout as wait} from 'node:timers/promises'
-
 const site='https://ettskott.github.io/bajs-chrille-prutt-dans/'
-for(let i=0;i<50;i++) {
-  const page=await fetch(site)
-  const html=await page.text()
-  if(page.ok && html.includes('muzz-1.mp3')) break
-  if(i===49) throw Error('New public entry not visible yet')
-  await wait(6000)
+for(let attempt=0;attempt<48;attempt++) {
+  if(await fetch(site).then(r=>r.text()).then(s=>s.includes('id="skins"')).catch(()=>false)) break
+  if(attempt===47)throw Error('Still waiting for the wardrobe to go public')
+  await new Promise(r=>setTimeout(r,6000))
 }
-
-for(const policy of ['no-user-gesture-required','document-user-activation-required','simulated-suspension']) {
-  const simulated=policy==='simulated-suspension'
-  const browser=await chromium.launch({channel:'chromium',args:['--enable-unsafe-swiftshader','--autoplay-policy='+(simulated?'document-user-activation-required':policy)]})
-  try {
-    const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
-    const errors=[]
-    page.on('pageerror',err=>errors.push(err.message))
-    page.on('response',resp=>{
-      if(resp.url().endsWith('.mp3')||resp.url().endsWith('.js')) console.log(resp.status(),resp.url())
-      if(resp.status()>=400) errors.push(resp.url()+' '+resp.status())
-    })
-    await page.addInitScript(simulated=>{
-      let trusted=false
-      document.addEventListener('pointerup',e=>{ if(e.isTrusted) trusted=true },true)
-      window.songs=[]
-      window.peak=0
-      window.AudioContext=class extends window.AudioContext {
-        constructor(...args) {
-          super(...args)
-          window.audioCtx=this
-          if(simulated) this.suspend()
-        }
-        resume() {
-          if(simulated && !trusted) return new Promise(resolve=>{ this.pending=resolve })
-          const running=super.resume()
-          if(this.pending) running.then(this.pending)
-          return running
-        }
-        createWaveShaper() {
-          const output=super.createWaveShaper()
-          const meter=this.createAnalyser()
-          output.connect(meter)
-          const block=new Float32Array(meter.fftSize)
-          setInterval(()=>{
-            meter.getFloatTimeDomainData(block)
-            for(const x of block) window.peak=Math.max(window.peak,Math.abs(x))
-          },40)
-          return output
-        }
-        createBufferSource(){
-          const src=super.createBufferSource(), start=src.start.bind(src)
-          src.start=(...args)=>{
-            if(src.buffer.duration>50) {
-              window.songs.push(src.buffer.duration)
-            }
-            return start(...args)
-          }
-          return src
-        }
-      }
-    },simulated)
-    await page.goto(site,{waitUntil:'domcontentloaded'})
-    // Do not touch the DOM until after the intro. Automation itself may
-    // grant activation in some Chromium builds.
-    await page.waitForTimeout(8800)
-    const result=await page.evaluate(()=>[window.audioCtx?.state,window.songs.length,window.peak])
-    console.log('Autoplay state before input',policy,result)
-    if(simulated || (policy==='document-user-activation-required' && result[1]===0)) {
-      assert.equal(result[1],0)
-      assert.equal(result[2],0)
-      assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false')
-      await page.touchscreen.tap(188,310)
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+try {
+  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  page.on('console',m=>{ if(m.text().includes('Shader Error')) errors.push(m.text()) })
+  await page.addInitScript(()=>{
+    window.playhead=0
+    window.AudioContext=class extends window.AudioContext {
+      get currentTime(){ return window.playhead }
     }
-    await page.waitForFunction(()=>window.peak>.015 && window.songs.length===1,null,{timeout:10000})
-    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'true')
-    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 01')
-    await page.tap('#musicToggle')
-    await page.touchscreen.tap(188,310)
-    await page.waitForTimeout(300)
-    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false')
-    await page.tap('#nextMix')
-    await page.waitForFunction(()=>window.songs.length===2)
-    assert.equal(await page.locator('#mixName').textContent(),'Muzzing 02')
-    await page.tap('#play')
-    await page.waitForSelector('body[data-state=playing]')
-    await page.keyboard.press('Space')
-    await page.tap('#back')
-    await page.waitForFunction(()=>window.songs.length===4)
-    assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'true')
-    assert.deepEqual(errors,[])
-    console.log('Verified public URL',site,policy,'music, pause, mix switch, Play and return passed')
-  }finally{await browser.close()}
-}
+  })
+  const read=id=>page.locator('#'+id).textContent()
+  const wait=async time=>page.evaluate(async t=>{
+    window.playhead=t+.18
+    for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)
+  },time)
+  const open=async()=>{
+    await page.goto(site,{waitUntil:'domcontentloaded'})
+    if(await page.locator('#skipIntro').isVisible()) await page.tap('#skipIntro',{timeout:5000}).catch(()=>{})
+    await page.waitForSelector('#skins:enabled')
+  }
+  const capture=async (label)=>{
+    const jpg=await page.screenshot({type:'jpeg',quality:81})
+    console.log('SHOT_'+label+'\n'+jpg.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+  }
+  await open()
+  assert.equal(await read('styleName'),'Hakkefis')
+  assert.equal(await read('songLabel'),'Hardstyle')
+  await page.tap('#skins')
+  await capture('clownOn')
+  await page.tap('#clown')
+  const labels=['Original','Bassdasset','Neonkräks','Folkhemsfis','Kalsongkungen']
+  for(const [i,name] of labels.entries()) {
+    await page.locator('#swatches button').nth(i).tap()
+    assert.equal(await read('styleName'),name)
+    assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'false')
+    await page.waitForTimeout(220)
+    await capture('outfit'+i)
+  }
+  await page.tap('#portrait')
+  await page.tap('#ready')
+  await open()
+  await page.tap('#skins')
+  assert.equal(await read('styleName'),'Kalsongkungen')
+  assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'false')
+  await page.tap('#clown')
+  assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'true')
+  await page.tap('#clown')
+  await page.tap('#ready')
+  await page.tap('#play')
+  await page.waitForSelector('body[data-state=playing]')
+  await wait(.42)
+  await page.tap('#dj')
+  await wait(.71)
+  assert.match(await read('shout'),/jobbar/)
+  await wait(2.015)
+  await page.tap('.pad.l0')
+  await wait(2.83)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await read('score'),'200')
+  await page.keyboard.press('Space')
+  await page.tap('#back')
+  await page.tap('#songs')
+  assert.equal(await read('songLabel'),'Baktryck')
+  await page.tap('#play')
+  await page.waitForSelector('body[data-state=playing]')
+  await page.tap('#pauseGame')
+  await page.tap('#back')
+  await page.close()
+  // Verify the live Hardstyle music by measuring the output on a separate, real clock.
+  const real=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true})
+  real.on('pageerror',e=>errors.push(e.message))
+  await real.addInitScript(()=>{
+    window.played=[]
+    window.AudioContext=class extends window.AudioContext {
+      createBufferSource() {
+        const s=super.createBufferSource(), start=s.start.bind(s)
+        s.start=(...args)=>{
+          if(s.buffer?.duration>50) {
+            const item={duration:s.buffer.duration,ended:false}
+            window.played.push(item)
+            s.addEventListener('ended',()=>item.ended=true)
+          }
+          return start(...args)
+        }
+        return s
+      }
+      createWaveShaper() {
+        const n=super.createWaveShaper(), meter=this.createAnalyser()
+        n.connect(meter)
+        const b=new Float32Array(2048)
+        window.peak=0
+        setInterval(()=>{
+          meter.getFloatTimeDomainData(b)
+          for(const x of b)window.peak=Math.max(window.peak,Math.abs(x))
+        },40)
+        return n
+      }
+    }
+  })
+  await real.goto(site,{waitUntil:'domcontentloaded'})
+  await real.waitForSelector('#intro',{state:'hidden',timeout:20000})
+  if(!(await real.evaluate(()=>window.played.length)))await real.touchscreen.tap(180,305)
+  await real.waitForFunction(()=>window.played.length===1 && window.peak>.015)
+  await real.tap('#play')
+  await real.waitForSelector('body[data-state=playing]')
+  await real.waitForFunction(()=>window.played[0].ended)
+  await real.evaluate(()=>window.peak=0)
+  await real.waitForTimeout(3000)
+  const data=await real.evaluate(()=>({peak:window.peak,played:window.played}))
+  console.log('Verified public Hardstyle audio',JSON.stringify(data))
+  assert.ok(data.peak>.02 && data.peak<1)
+  assert.equal(data.played.length,2)
+  assert.ok(data.played.every(t=>Math.abs(t.duration-60)<.1) && !data.played[1].ended)
+  assert.deepEqual(errors,[])
+  console.log('Verified public URL',site,'5 outfits, no clown, reload, DJ, touch + keyboard, 200 points, both games started')
+} finally { await browser.close() }
