@@ -1,3 +1,5 @@
+import { MenuMusic } from './menu-music.js'
+import { startIntro } from './intro.js'
 import { Band } from './band.js'
 import { Dancer } from './dancer.js'
 import { names } from './moves.js'
@@ -17,11 +19,37 @@ const format = value => value.toLocaleString('sv-SE')
 try { high = Number(localStorage.getItem(storageKey)) || 0 } catch {}
 $('high').textContent = format(high)
 
-let selected=0, previewStart=0
+let menuEnabled=true, resumeMenu=false
+const playlist=new MenuMusic(music,(index,playing,error)=>{
+  $('mixName').textContent=error?'Försök igen':'Muzzing 0'+(index+1)
+  $('musicToggle').setAttribute('aria-pressed',String(playing))
+  $('musicToggle').setAttribute('aria-label',(playing?'Pausa':'Spela')+' Muzzing at 145, mix '+(index+1))
+})
+function menuSound() {
+  if(menuEnabled && !busy && state==='menu' && !document.hidden && !music.muted) playlist.play()
+}
+const intro=startIntro(menuSound)
+$('musicToggle').onclick=()=>{
+  menuEnabled=!playlist.active
+  if(!menuEnabled) playlist.stop()
+  else {
+    if(music.muted) setSilence(false)
+    menuSound()
+  }
+}
+$('nextMix').onclick=()=>{
+  menuEnabled=true
+  if(music.muted) setSilence(false)
+  playlist.play(true)
+}
+
+let selected=0, previewStart=0, startBeat=0
 function preview(delta=0) {
   selected=(selected+delta+names.length)%names.length
   $('styleName').textContent=names[selected]
   previewStart=wall()
+  startBeat=Math.floor(playlist.beat??0)
+  if(delta) menuSound()
   dancer?.reset(selected)
 }
 $('previousStyle').onclick=()=>preview(-1)
@@ -56,7 +84,6 @@ stage.onPop=(lane,style)=>{
 
 const arrow = i => '<svg class="l'+i+'" aria-hidden="true"><use href="#arrow"/></svg>'
 const arrows = [0,1,2,3].map(arrow).join('')
-document.querySelector('.miniArrows').innerHTML = arrows
 const pads = ['Vänster','Ner','Upp','Höger'].map((name,i) => {
   const button = document.createElement('button')
   button.className = 'pad l'+i
@@ -135,11 +162,12 @@ function menu() {
   $('high').textContent = format(high)
   switchTo('menu')
   preview()
+  menuSound()
 }
 $('back').onclick = menu
 $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
-  '<p>Välj startdans med pilarna bredvid Chrille.</p>'+
+  '<p>Byt dans med pilarna bredvid Chrille. Muzzing 01 och 02 är menymusik. Tryck på Play för att spela Baktryck.</p>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
   '<p><b>Lång svans?</b> Håll kvar tills den tar slut för 100 extra poäng. Släpper du tidigare behåller du träffen.</p>'+
@@ -147,6 +175,7 @@ $('help').onclick = () => dialog('Så spelar du',
   'Jag fattar',menu,false)
 $('sound').onclick = () => {
   setSilence(!music.muted)
+  if(!music.muted) menuSound()
 }
 function setSilence(muted) {
   if (!muted && !music.volume) {
@@ -172,7 +201,14 @@ $('fullscreen').onclick = async () => {
 }
 $('pauseGame').onclick = pause
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause()
+  if (document.hidden) {
+    resumeMenu=state==='menu' && playlist.active
+    if(resumeMenu) playlist.stop()
+    pause()
+  } else if(resumeMenu) {
+    resumeMenu=false
+    menuSound()
+  }
 })
 
 function pause() {
@@ -187,6 +223,7 @@ function pause() {
 async function play(resume=false) {
   if (busy) return
   busy=true
+  playlist.stop()
   $('play').querySelector('span').textContent='Laddar gas…'
   try {
     await music.unlock()
@@ -367,9 +404,11 @@ function frame(ms) {
   const playing=state==='playing'
   if (document.hidden || ms-lastFrame<(playing?12:31)) return
   lastFrame=ms
-  if (state==='paused') return
+  if (state==='paused' || intro.active) return
+  if (state==='menu') playlist.update()
   const t=playing?now():wall()
-  const beat=playing?tick():(t-previewStart)*2
+  const beat=playing?tick():state==='menu' && playlist.beat!==null
+    ? playlist.beat-startBeat : (t-previewStart)*2
   if(playing && state!=='playing') return
   stage.draw(t,beat+4)
   $('dance').classList.toggle('inFlight',(stage.jet?.arc??0)>.16)
@@ -382,7 +421,9 @@ async function init() {
   try {
     dancer=new Dancer($('chrille'))
     resize()
-    await Promise.all([dancer.load(),music.preload()])
+    let ready=0
+    const loaded=()=>intro.progress(++ready/2)
+    await Promise.all([dancer.load().then(loaded),music.preload().then(loaded)])
     preview()
     dancer.draw(wall(),0,0,false)
     $('play').querySelector('span').textContent='Play'
@@ -390,6 +431,7 @@ async function init() {
     resize()
   } catch (error) {
     console.error(error)
+    intro.finish()
     $('error').hidden=false
     $('error').textContent=dancer?'Chrille eller musiken kunde inte laddas. Kontrollera anslutningen och försök igen.':'Spelet behöver WebGL 2. Öppna sidan i en webbläsare med 3D-stöd.'
     $('play').querySelector('span').textContent='Ladda om'
