@@ -8,6 +8,7 @@ function setUp() {
     time:0,
     open:async()=>{},
     ctx:{
+      state:'running',
       createBufferSource() {
         const node={connect:x=>x,start:(t,offset)=>{node.t=t;node.offset=offset},stop:()=>{node.stopped=true}}
         sources.push(node)
@@ -51,4 +52,31 @@ test('paused music resumes at its position, a late load cannot leak into gamepla
   await late
   assert.equal(sources.length,2)
   assert.equal(menu.beat,null)
+})
+
+test('a gesture retries suspended autoplay and only one copy can start',async()=>{
+  const {band,menu,ui,sources}=setUp()
+  const gate=Promise.withResolvers()
+  band.ctx.state='suspended'
+  band.open=()=>gate.promise
+  const automatic=menu.play()
+  assert.equal(menu.active,false)
+  assert.deepEqual(ui.at(-1),[0,false])
+  band.open=async()=>{band.ctx.state='running'}
+  await menu.play()
+  gate.resolve()
+  await automatic
+  assert.deepEqual(ui.at(-1),[0,true])
+  assert.equal(sources.length,1)
+})
+
+test('Play during a blocked menu start cancels the pending track',async()=>{
+  const {band,menu,sources}=setUp()
+  const gate=Promise.withResolvers()
+  band.open=()=>gate.promise
+  const pending=menu.play()
+  menu.stop()
+  gate.resolve()
+  await pending
+  assert.equal(sources.length,0)
 })

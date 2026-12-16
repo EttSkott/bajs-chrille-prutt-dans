@@ -10,7 +10,7 @@ Ett svenskt rytmspel med Three.js, Vite och Web Audio. Ingen backend, inloggning
 
 Introt ritas direkt i webbläsaren medan modellen och ljuden laddas. Tryck på **Hoppa över** eller använd Enter, mellanslag eller Escape för att gå till menyn direkt. Föredrar du minskad rörelse visar spelet en stillbild med eftertexten.
 
-Tryck på **Muzzing 01** för att spela eller pausa. Knappen till höger byter mix. Menymusiken kan också börja när du hoppar över introt eller väljer dans. De två versionerna av *Muzzing at 145 (Seamless Loop)* ligger i [muzz-1.mp3](public/audio/muzz-1.mp3) och [muzz-2.mp3](public/audio/muzz-2.mp3). De spelas i originalhastighet och avlöser varandra med en kort övertoning. **Play** tonar ut menymusiken och startar spelrundan med Baktryck.
+**Muzzing 01** startar automatiskt när menyn öppnas, även om du låter introt spela klart. Om webbläsaren kräver att du trycker först räcker ett tryck på scenen eller ett dansval. Tryck på låttiteln för paus eller fortsättning. Knappen till höger byter mix. De två versionerna av *Muzzing at 145 (Seamless Loop)* ligger i [muzz-1.mp3](public/audio/muzz-1.mp3) och [muzz-2.mp3](public/audio/muzz-2.mp3). De spelas i originalhastighet och avlöser varandra med en kort övertoning. **Play** tonar ut menymusiken och startar spelrundan med Baktryck.
 
 ## Spela
 
@@ -120,7 +120,7 @@ Notkartan i src/song.js följer uppmätta trumslag i ljudfilen. Takten ligger n�
 
 Alla träffar spelar originalens WAV-filer i normal hastighet och tonhöjd. Tabellen lanes anger filindex, förskjutning i den tysta början och volym. Ljudet får klinga ut. Om nya slag kommer tätt tonas föregående ljud ut för att ge plats. En hållnot använder en enda sammanhängande lång inspelning. Var åttonde träff spelar combo.wav ensam. Bakgrunden sänks kort och en limiter fångar oväntade toppar.
 
-Menyn och spelet delar AudioContext, som öppnas först efter en användargest. Noterna och dansen följer currentTime. Paus sparar tidspositionen och skapar en ny ljudkälla vid återupptagning. Ljudknappen stänger av ljudet. Volymreglaget finns i pausmenyn och under Så spelar du.
+Menyn och spelet delar AudioContext. Första mixen förladdas under introt. Om automatisk ljudstart blockeras försöker menyn öppna samma ljudkontext igen vid nästa tryck. Noterna och dansen följer currentTime. Paus sparar tidspositionen och skapar en ny ljudkälla vid återupptagning. Ljudknappen stänger av ljudet. Volymreglaget finns i pausmenyn och under Så spelar du.
 
 ## Bygg, testa och publicera
 

@@ -32,18 +32,23 @@ export class MenuMusic {
       this.index=(this.index+1)%mixes.length
       this.offset=0
     }
-    if(this.active) return
+    if(this.active || this.loading) return
     const id=++this.version
-    this.active=true
-    this.render(this.index,true)
     try {
+      // Autoplay may leave resume() pending. A gesture can immediately
+      // try the same context again. Only the latest attempt may play.
       await this.band.open()
-      if(id!==this.version) return
+      if(id!==this.version || this.band.ctx.state!=='running') return
+      this.loading=true
       const buffer=await this.load(this.index)
       if(id!==this.version) return
       this.voice=this.schedule(buffer,this.index,this.band.time+.025,this.offset)
+      this.active=true
+      this.render(this.index,true)
     } catch (error) {
-      if(id===this.version) this.fail(error)
+      if(id===this.version && error.name!=='NotAllowedError') this.fail(error)
+    } finally {
+      if(id===this.version) this.loading=false
     }
   }
 
@@ -96,6 +101,7 @@ export class MenuMusic {
   stop() {
     this.version++
     this.active=false
+    this.loading=false
     this.pending=false
     if(this.voice) this.offset=Math.max(0,this.band.time-this.voice.start)
     for(const v of [this.voice,this.queued,this.retiring]) {

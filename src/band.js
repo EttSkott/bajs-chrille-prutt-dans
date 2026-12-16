@@ -1,4 +1,4 @@
-// Fetching bytes is safe before a gesture. Don't construct Web Audio until Play.
+// The menu and game share one AudioContext, including on an autoplay retry.
 const names = ['baktryck.mp3', 'puff-0.wav', 'puff-1.wav', 'puff-2.wav', 'puff-3.wav', 'miss.wav','combo.wav']
 // Buffer, quiet lead-in to skip (seconds), volume. Let each original
 // recording play at native speed all the way to its natural tail.

@@ -211,7 +211,7 @@ export function drawIntro(canvas,s,t,loaded) {
   }
 }
 
-export function startIntro(onSkip) {
+export function startIntro(onMenu) {
   const screen=document.getElementById('intro')
   const canvas=document.getElementById('pixelScene')
   const skip=document.getElementById('skipIntro')
@@ -235,7 +235,7 @@ export function startIntro(onSkip) {
   function leave() {
     if(done)return
     finish()
-    onSkip()
+    onMenu()
   }
   function key(e) {
     if(['Escape','Enter',' '].includes(e.key)) { e.preventDefault();leave() }
@@ -244,7 +244,7 @@ export function startIntro(onSkip) {
     if(done)return
     if(start===undefined)start=ms
     const t=(ms-start)/1000
-    if(loaded===1 && t>(reduced?1.35:4.85)) {finish();return}
+    if(loaded===1 && t>(reduced?1.35:4.85)) {leave();return}
     if(ms-last>31) {
       drawIntro(canvas,s,reduced?3:t,loaded)
       last=ms

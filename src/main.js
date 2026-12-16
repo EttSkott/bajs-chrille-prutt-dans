@@ -19,7 +19,7 @@ const format = value => value.toLocaleString('sv-SE')
 try { high = Number(localStorage.getItem(storageKey)) || 0 } catch {}
 $('high').textContent = format(high)
 
-let menuEnabled=true, resumeMenu=false
+let menuEnabled=true
 const playlist=new MenuMusic(music,(index,playing,error)=>{
   $('mixName').textContent=error?'Försök igen':'Muzzing 0'+(index+1)
   $('musicToggle').setAttribute('aria-pressed',String(playing))
@@ -29,6 +29,17 @@ function menuSound() {
   if(menuEnabled && !busy && state==='menu' && !document.hidden && !music.muted) playlist.play()
 }
 const intro=startIntro(menuSound)
+
+// A browser can require a gesture for audible playback. Don't consume
+// that gesture or override the player's own pause, mute or Play choice.
+function retryMenuSound(event) {
+  if(intro.active || event.defaultPrevented || event.repeat || event.target.closest?.('#play,#jukebox,#sound,#skipIntro,#mixer')) return
+  menuSound()
+}
+document.addEventListener('pointerup',retryMenuSound)
+document.addEventListener('touchend',retryMenuSound,{passive:true})
+document.addEventListener('keydown',retryMenuSound)
+
 $('musicToggle').onclick=()=>{
   menuEnabled=!playlist.active
   if(!menuEnabled) playlist.stop()
@@ -202,13 +213,9 @@ $('fullscreen').onclick = async () => {
 $('pauseGame').onclick = pause
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    resumeMenu=state==='menu' && playlist.active
-    if(resumeMenu) playlist.stop()
+    if(state==='menu') playlist.stop()
     pause()
-  } else if(resumeMenu) {
-    resumeMenu=false
-    menuSound()
-  }
+  } else if(!intro.active) menuSound()
 })
 
 function pause() {
