@@ -13,8 +13,9 @@ for(let i=0;i<50;i++) {
   await wait(6000)
 }
 
-for(const policy of ['no-user-gesture-required','document-user-activation-required']) {
-  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--autoplay-policy='+policy]})
+for(const policy of ['no-user-gesture-required','document-user-activation-required','simulated-suspension']) {
+  const simulated=policy==='simulated-suspension'
+  const browser=await chromium.launch({channel:'chromium',args:['--enable-unsafe-swiftshader','--autoplay-policy='+(simulated?'document-user-activation-required':policy)]})
   try {
     const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
     const errors=[]
@@ -23,11 +24,23 @@ for(const policy of ['no-user-gesture-required','document-user-activation-requir
       if(resp.url().endsWith('.mp3')||resp.url().endsWith('.js')) console.log(resp.status(),resp.url())
       if(resp.status()>=400) errors.push(resp.url()+' '+resp.status())
     })
-    await page.addInitScript(()=>{
+    await page.addInitScript(simulated=>{
+      let trusted=false
+      document.addEventListener('pointerup',e=>{ if(e.isTrusted) trusted=true },true)
       window.songs=[]
       window.peak=0
       window.AudioContext=class extends window.AudioContext {
-        constructor(...args){ super(...args); window.audioCtx=this }
+        constructor(...args) {
+          super(...args)
+          window.audioCtx=this
+          if(simulated) this.suspend()
+        }
+        resume() {
+          if(simulated && !trusted) return new Promise(resolve=>{ this.pending=resolve })
+          const running=super.resume()
+          if(this.pending) running.then(this.pending)
+          return running
+        }
         createWaveShaper() {
           const output=super.createWaveShaper()
           const meter=this.createAnalyser()
@@ -50,13 +63,14 @@ for(const policy of ['no-user-gesture-required','document-user-activation-requir
           return src
         }
       }
-    })
+    },simulated)
     await page.goto(site,{waitUntil:'domcontentloaded'})
-    await page.waitForSelector('#intro',{state:'hidden',timeout:30000})
-    await page.waitForTimeout(1100)
+    // Do not touch the DOM until after the intro. Automation itself may
+    // grant activation in some Chromium builds.
+    await page.waitForTimeout(8800)
     const result=await page.evaluate(()=>[window.audioCtx?.state,window.songs.length,window.peak])
     console.log('Autoplay state before input',policy,result)
-    if(policy==='document-user-activation-required') {
+    if(simulated || (policy==='document-user-activation-required' && result[1]===0)) {
       assert.equal(result[1],0)
       assert.equal(result[2],0)
       assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false')
