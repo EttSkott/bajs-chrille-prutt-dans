@@ -1,0 +1,14 @@
+name: Intro and menu review
+on:
+  push:
+    branches: [intro-review]
+permissions:
+  contents: read
+jobs:
+  poses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - run: python -m pip install -q numpy soundfile
+      - run: python measure.py
