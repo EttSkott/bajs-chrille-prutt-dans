@@ -114,6 +114,22 @@ test('planted muzz, alternating slides, jump takeoffs and liquid locks',()=>{
   assert.ok(sample('Melbourne Shuffle',1).x-sample('Melbourne Shuffle',3).x>.5)
 })
 
+test('arm rotation stays continuous through every step and loop boundary',()=>{
+  const rig=loadSkeleton()
+  const arms=['forearmR','forearmL','upper_armR','upper_armL']
+  for(const [style,name] of names.entries()){
+    const last={}
+    for(let i=0;i<=512;i++){
+      rig.dance(choreography(i/64,style))
+      for(const key of arms){
+        const q=rig.bones[key].bone.quaternion
+        if(i)assert.ok(q.angleTo(last[key])<.38,name+' '+key+' at '+i/64)
+        last[key]=q.clone()
+      }
+    }
+  }
+})
+
 test('motion report',()=>{
   const rig=loadSkeleton()
   for(const [style,name] of names.entries()){

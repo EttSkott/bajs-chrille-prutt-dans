@@ -49,7 +49,7 @@ try{
       c.width=s;c.height=s*frames
       const g=c.getContext('2d')
       window.dancer.reset(i)
-      window.dancer.wardrobe.apply(i-5,false)
+      window.dancer.wardrobe.apply((i-5)%5,false)
       for(let j=0;j<frames;j++){
         g.save()
         g.beginPath()
