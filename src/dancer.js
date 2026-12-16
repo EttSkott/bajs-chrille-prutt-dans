@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { Rig } from './rig.js'
-import { choreography, accent } from './moves.js'
+import { choreography, accent, airborne } from './moves.js'
 
 export class Dancer {
   constructor(canvas) {
@@ -22,9 +22,11 @@ export class Dancer {
     this.reset()
   }
 
-  reset() {
+  reset(style=0) {
     this.event={t:-10}
-    this.style=0
+    this.style=style
+    this.firstBeat=0
+    this.transition=null
     this.zoom=1
   }
 
@@ -51,36 +53,35 @@ export class Dancer {
     this.renderer.setSize(side,side)
   }
 
-  pose(t,note,combo) {
-    this.event={t,lane:note.lane,miss:note.result==='miss',spin:combo>0 && combo%8===0}
+  switchDance(style,t,beat,firstBeat) {
+    this.transition={pose:choreography(beat-this.firstBeat,this.style),start:t}
+    this.style=style
+    this.firstBeat=firstBeat
+  }
+
+  pose(t,note) {
+    this.event={t,lane:note.lane,miss:note.result==='miss'}
   }
 
   draw(t,beat,combo,playing,jet) {
     if(!this.rig) return
-    const style=playing?this.style:Math.floor(beat/8)%4
-    const p=choreography(beat,style)
-    const k=playing?accent(p,this.event,t,style):0
-    if(jet) {
-      p.turn+=jet.turn
-      p.down+=jet.squash*.22
-      p.scale-=jet.squash*.12
-      p.jump*=1-jet.arc
-      p.bend+=jet.squash*.38
-      for(const d of [-1,1]) {
-        p.legs[d].up+=.21*jet.arc
-        p.legs[d].kick-=.24*jet.arc
-        p.arms[d].height+=jet.arc*(jet.lane%2?.28:.12)
-      }
-    }
-    const arc=jet?.arc??0
-    this.body.rotation.z=jet?Math.sin(jet.turn)*arc*(jet.lane%2?.75:-.5):0
-    this.canvas.style.transform=jet?'translate3d('+jet.x*this.unit+'px,'+(-jet.up*this.unit)+'px,0) scale('+(1-.27*arc)+')':''
-    this.rig.dance(p)
+    if(!playing || (this.transition && t-this.transition.start>=.22)) this.transition=null
+    if(this.transition) this.transition.age=t-this.transition.start
+    const p=choreography(beat-this.firstBeat,this.style,this.transition)
+    const k=playing?accent(p,this.event,t,this.style,jet):0
+    if(jet) airborne(p,jet)
+
+    // Roll around the belt instead of swinging the head outside the canvas.
+    const bank=jet?.bank??0
+    this.body.rotation.z=bank
+    this.body.rotation.y=p.turn
+    const waist=.94*p.scale
+    this.body.position.set(waist*Math.sin(bank),p.jump+waist*(1-Math.cos(bank)),0)
     this.body.scale.set(1-(p.scale-1)*.52,p.scale,1)
-    this.body.rotation.y=p.turn+.115*Math.sin(beat*Math.PI)
-    this.body.position.y=p.jump
-    this.zoom+=((playing?1.045+Math.min(combo,30)*.003:1.04)-this.zoom)*.1
-    const shake=k*.035
+    this.canvas.style.transform=jet?'translate3d('+jet.x*this.unit+'px,'+(-jet.up*this.unit)+'px,0) scale('+(1-.36*jet.arc)+')':''
+    this.rig.dance(p)
+    this.zoom+=((playing?1.03+Math.min(combo,30)*.002:1.04)-this.zoom)*.1
+    const shake=k*.035+(jet?.squash??0)*.021
     this.camera.position.set(shake*Math.sin(t*84),1.63+shake*Math.cos(t*92),6.21/this.zoom+p.jump*.94)
     this.camera.lookAt(shake*Math.cos(t*68),.98+p.jump*.55+shake*Math.sin(t*73),0)
     this.renderer.render(this.scene,this.camera)

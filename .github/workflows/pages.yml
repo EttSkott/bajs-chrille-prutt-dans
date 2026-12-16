@@ -13,6 +13,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      entry: ${{ steps.bundle.outputs.entry }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -23,6 +25,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Record the production bundle name
+        id: bundle
+        run: |
+          entry=$(grep -oE 'assets/index-[a-zA-Z0-9_-]+\.js' dist/index.html | head -1)
+          test -s "dist/$entry"
+          echo "entry=$entry" >> "$GITHUB_OUTPUT"
       - name: Check Vite development server
         run: |
           npm run dev -- --host 127.0.0.1 --strictPort &
@@ -59,8 +67,18 @@ jobs:
       - name: Fetch the game as an anonymous visitor
         env:
           SITE: ${{ steps.deploy.outputs.page_url }}
+          ENTRY: ${{ needs.build.outputs.entry }}
         run: |
-          echo "$SITE"
+          echo "$SITE$ENTRY"
+          # Wait for the new entry point at the public edge, not just an old title.
+          for attempt in {1..15}; do
+            curl -fsS --retry 3 "$SITE" -o home
+            if grep -Fq "$ENTRY" home; then break; fi
+            sleep 4
+          done
+          grep -Fq "$ENTRY" home
+          curl -fsS --retry 4 --retry-all-errors "$SITE$ENTRY" -o entry.js
+          grep -q 'Muskelfis Muzz' entry.js
           for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/combo.wav audio/puff-{0..3}.wav audio/miss.wav sw.js; do
             curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
             echo "$file $(wc -c < response)"

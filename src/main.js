@@ -17,6 +17,21 @@ const format = value => value.toLocaleString('sv-SE')
 try { high = Number(localStorage.getItem(storageKey)) || 0 } catch {}
 $('high').textContent = format(high)
 
+let selected=0, previewStart=0
+function preview(delta=0) {
+  selected=(selected+delta+names.length)%names.length
+  $('styleName').textContent=names[selected]
+  previewStart=wall()
+  dancer?.reset(selected)
+}
+$('previousStyle').onclick=()=>preview(-1)
+$('nextStyle').onclick=()=>preview(1)
+
+function launch(lane,mega=false) {
+  const t=now(), b=beatAt(t)
+  stage.launch(t,lane,mega,atBeat(b+1)-t)
+}
+
 const inputs=new Map()
 function down(id,lane) {
   if(state!=='playing'||inputs.has(id)) return
@@ -34,8 +49,8 @@ function up(id,abort=false) {
 stage.onPop=(lane,style)=>{
   if(state!=='playing') return
   music.pop(lane,style)
-  stage.launch(wall(),lane)
-  dancer.pose(wall(),{lane:(lane+2)%4,result:'pop'},0)
+  launch(lane)
+  dancer.pose(now(),{lane:(lane+2)%4,result:'pop'})
   announce(['Raketfis!','Blötstart!','Turbotarm!','Fis i omlopp!'][lane],'','#ffeb52')
 }
 
@@ -78,6 +93,13 @@ window.addEventListener('blur',()=>{ if(state==='playing') pause() })
 function resize() {
   const layout = stage.resize(state!=='menu')
   dancer?.resize(layout)
+  if(state==='menu') {
+    const {cx,y,s,w}=layout
+    const dx=Math.min(w*.5-32,s*.77,cx-30)
+    $('styles').style.cssText='left:'+cx+'px;top:'+(y-s*.44)+'px;width:'+(2*dx+46)+'px'
+    $('styleName').style.left=cx+'px'
+    $('styleName').style.top=Math.min(y+.057*s,$('play').getBoundingClientRect().top-20)+'px'
+  }
   travel = $('highway').clientHeight
 }
 window.addEventListener('resize',resize)
@@ -112,10 +134,12 @@ function menu() {
   clearTrack()
   $('high').textContent = format(high)
   switchTo('menu')
+  preview()
 }
 $('back').onclick = menu
 $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
+  '<p>Välj startdans med pilarna bredvid Chrille.</p>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
   '<p><b>Lång svans?</b> Håll kvar tills den tar slut för 100 extra poäng. Släpper du tidigare behåller du träffen.</p>'+
@@ -171,7 +195,7 @@ async function play(resume=false) {
       round=new Round(chart.notes)
       countIn=-1
       clearTrack()
-      dancer.reset()
+      dancer.reset(selected)
       pausedAt=0
       updateHUD()
     }
@@ -195,6 +219,7 @@ $('play').onclick = () => play()
 function clearTrack() {
   $('highway').replaceChildren()
   stage.clearClouds()
+  $('dance').classList.remove('inFlight')
   inputs.clear()
   $('dance').getAnimations().forEach(a=>a.cancel())
   $('judge').getAnimations().forEach(a=>a.cancel())
@@ -232,7 +257,7 @@ function updateHUD() {
 }
 function feedback(events) {
   if (!events.length) return
-  const t=wall()
+  const t=now()
   let last
   for (const note of events) {
     if(note.note) {
@@ -251,14 +276,14 @@ function feedback(events) {
     if (note.result==='miss') music.miss()
     else {
       if (note.combo && note.combo%8===0) {
-        dancer.style=(dancer.style+1)%names.length
+        dancer.switchDance((dancer.style+1)%names.length,t,beatAt(t),Math.round(note.beat)+3)
         $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
       music.hit(note,note.time-now())
-      if(note.combo%8===0) stage.launch(t,note.lane,true)
+      if(note.combo%8===0) launch(note.lane,true)
       stage.puff(t,note.lane,dancer.style,note.combo)
     }
-    dancer.pose(t,note,note.combo)
+    dancer.pose(t,note)
   }
   updateHUD()
   if(!last) return
@@ -343,10 +368,12 @@ function frame(ms) {
   if (document.hidden || ms-lastFrame<(playing?12:31)) return
   lastFrame=ms
   if (state==='paused') return
-  const t=wall()
-  const beat=playing ? tick() : t*2
+  const t=playing?now():wall()
+  const beat=playing?tick():(t-previewStart)*2
+  if(playing && state!=='playing') return
   stage.draw(t,beat+4)
-  dancer?.draw(t,beat+4,playing?round.combo:0,playing,stage.jet)
+  $('dance').classList.toggle('inFlight',(stage.jet?.arc??0)>.16)
+  dancer?.draw(t,beat,playing?round.combo:0,playing,stage.jet)
 }
 
 async function init() {
@@ -356,9 +383,11 @@ async function init() {
     dancer=new Dancer($('chrille'))
     resize()
     await Promise.all([dancer.load(),music.preload()])
+    preview()
     dancer.draw(wall(),0,0,false)
     $('play').querySelector('span').textContent='Play'
     $('play').disabled=false
+    resize()
   } catch (error) {
     console.error(error)
     $('error').hidden=false

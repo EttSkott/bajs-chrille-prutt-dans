@@ -1,3 +1,5 @@
+import { flightPose, trajectory, landingEnd } from './flight.js'
+
 // Static scenery is drawn once per layout change. The second canvas only
 // animates the lamps, confetti and gas. Coordinates are in CSS pixels.
 const tau = Math.PI * 2
@@ -182,7 +184,7 @@ export class Stage {
     }
     this.layout={w,h,cx,y,s,wide}
     backdrop(this.base.getContext('2d'),this.layout)
-    this.clearClouds()
+    if(this.flight) this.flight.width=this.flightWidth(this.flight.mega)
     return this.layout
   }
 
@@ -194,51 +196,59 @@ export class Stage {
     document.getElementById('clouds').replaceChildren()
   }
 
-  launch(t,lane,mega=false) {
-    this.flight={t,lane,d:lane<2?-1:1,duration:mega?1.42:1.04}
+  flightWidth(mega) {
+    const {w,s,wide}=this.layout
+    return Math.min(mega?.56:.465,w*(wide?.131:.241)/s)
+  }
+
+  launch(t,lane,mega=false,step=.48) {
+    // Spräck fler moln i luften utan att flytta tillbaka Chrille till mitten.
+    if(this.flight && t<this.flight.start+this.flight.duration) {
+      this.flight.boost=t
+      if(mega) this.flight.mega=true
+      return
+    }
+    const duration=step*(mega?2.16:1.55)
+    this.flight={start:t+.105*duration,duration,lane,side:lane<2?-1:1,mega,
+      width:this.flightWidth(mega),
+      height:mega?.29:.228,boost:t}
   }
 
   fly(g,t) {
-    const {cx,y,s,w}=this.layout
+    const {cx,y,s}=this.layout
+    const f=this.flight
     this.jet=null
-    if(this.flight) {
-      const {t:start,lane,d,duration}=this.flight
-      const u=Math.max(0,(t-start)/duration)
-      const path=phase=>{
-        const arc=4*phase*(1-phase)
-        return {
-          arc,
-          x:d*Math.min(.355,w*.248/s)*Math.sin(phase*tau)*arc,
-          up:arc*(.242+.038*Math.cos(phase*tau*2+lane))
-        }
+    if(!f) return
+    const jet=flightPose(f,t)
+    if(jet.u>=landingEnd) {this.flight=null;return}
+    this.jet=jet
+    g.save()
+    if(jet.u>=1) {
+      const q=(jet.u-1)/(landingEnd-1)
+      g.globalAlpha=1-q
+      oval(g,cx,y,s*(.22+.42*q),s*(.047+.067*q),null,'#d7ff51',s*.025)
+      for(let d of [-1,1]) for(let i=0;i<5;i++) {
+        const x=cx+d*s*(.095+q*(.12+i*.079))
+        const lift=Math.sin(q*Math.PI)*(.029+i*.026)
+        oval(g,x,y-s*lift,s*.052,s*.038,i%2?'#ceff40':'#fcffbf','#48821c',s*.008)
       }
-      const phase=Math.min(1,u)
-      const {arc,x,up}=path(phase)
-      const squash=u>1?Math.sin(Math.PI*Math.min(1,(u-1)*6)):0
-      const turn=d*tau*phase*phase*(3-2*phase)
-      this.jet={x,up,turn,arc,squash,lane}
-      if(u>1.18) this.flight=null
-      else if(u>1) {
-        const f=(u-1)/.18
-        g.globalAlpha=1-f
-        oval(g,cx,y,s*(.22+.42*f),s*.09,null,'#d7ff51',s*.026)
-        g.globalAlpha=1
-      }
-      // Sample the trajectory itself so the tail stays dense even after a slow frame.
-      for(let i=14;i>=0;i--) {
-        const stamp=t-i*.031
-        const part=(stamp-start)/duration
-        if(part<0 || part>1) continue
-        const pos=path(part)
-        const f=i/15, r=(.096-f*.066)*s
-        const px=cx+s*(pos.x+.04*Math.sin(37*stamp))
-        const py=y-s*(.4+pos.up*.78-.32*f)
-        g.globalAlpha=.95*(1-f)*Math.min(1,Math.max(0,(1.18-u)*6))
-        oval(g,px,py,r,r,'#b1ff19','#407b0a',s*.009)
-        oval(g,px+r*.23,py-r*.33,r*.46,r*.28,'#f1ff9d')
-      }
-      g.globalAlpha=1
     }
+    const boost=1+.22*Math.max(0,1-(t-f.boost)*3)
+    const num=f.mega?22:16
+    for(let i=num-1;i>=0;i--) {
+      const stamp=t-i*.027
+      const part=(stamp-f.start)/f.duration
+      if(part<0 || part>1) continue
+      const pos=trajectory(f,part), a=i/num
+      const r=(.112-.074*a)*s*boost
+      const x=cx+s*(pos.x+.045*Math.sin(37*stamp))
+      const py=y-s*(.413+pos.up-.38*a)
+      g.globalAlpha=(1-a*a)*Math.min(1,(landingEnd-jet.u)*4)
+      oval(g,x,py,r,r,i%4?'#b1ff19':'#83e614','#39740b',s*.009)
+      oval(g,x+r*.23,py-r*.33,r*.46,r*.28,'#f1ff9d')
+      if(i%3===0) oval(g,x+1.35*r,py-r,r*.31,r*.29,'#e2ff60')
+    }
+    g.restore()
   }
 
   puff(t,lane,style,combo) {
@@ -359,13 +369,14 @@ export class Stage {
       const a=i/8*tau+f*2
       const spread=(.12+.17*f)*s
       let dx=spread*Math.cos(a), dy=spread*Math.sin(a)
-      if(style===0) dy=dy*.65+f*.08*s
-      if(style===2) { dx=side*s*(i/15-.24); dy=s*.06*Math.sin(i+f*14) }
-      if(style===3) dy-=Math.abs(Math.sin(i+f*10))*s*.12
+      if(style===0) {dx*=.75+.48*Math.sin(f*19); dy+=s*.064*Math.cos(a*2+f*17)}
+      if(style===1) dy=dy*.65+f*.08*s
+      if(style===3) { dx=side*s*(i/15-.24); dy=s*.06*Math.sin(i+f*14) }
+      if(style===4) dy-=Math.abs(Math.sin(i+f*10))*s*.12
       const radius=s*(.013+.011*(i%3))
       oval(g,x+dx,py+dy,radius,radius,i%2?green:'#efff76',edge,2)
     }
-    if(style===1) oval(g,x,py,r*1.72,r*1.72,null,'#eaff52',s*.017)
+    if(style===2) oval(g,x,py,r*1.72,r*1.72,null,'#eaff52',s*.017)
     g.lineCap='round'
     for(const d of [-1,0,1]) {
       const sx=x+d*r*.63, sy=py-r*.91
@@ -394,7 +405,7 @@ export class Stage {
     g.lineWidth=Math.max(3,s*.014)
     g.strokeStyle='#200b2f'
     g.fillStyle='#fffdd8'
-    const word=[['BRÖÖT!','PLÖPP!','FJONG!','PRRRT!'],['HONK!','SPLATT!','PRÖÖ!','PÖFF!'],
+    const word=[['FLEX!','MÖK!','BÄNG!','PUMP!'],['BRÖÖT!','PLÖPP!','FJONG!','PRRRT!'],['HONK!','SPLATT!','PRÖÖ!','PÖFF!'],
       ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!']][style][lane]
     g.strokeText(word,0,0)
     g.fillText(word,0,0)
