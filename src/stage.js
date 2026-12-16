@@ -182,16 +182,86 @@ export class Stage {
     }
     this.layout={w,h,cx,y,s,wide}
     backdrop(this.base.getContext('2d'),this.layout)
-    this.particles.length=0
+    this.clearClouds()
     return this.layout
+  }
+
+  clearClouds() {
+    this.particles=[]
+    this.paper=[]
+    this.flight=null
+    this.jet=null
+    document.getElementById('clouds').replaceChildren()
+  }
+
+  launch(t,lane,mega=false) {
+    this.flight={t,lane,d:lane<2?-1:1,duration:mega?1.42:1.04}
+  }
+
+  fly(g,t) {
+    const {cx,y,s,w}=this.layout
+    this.jet=null
+    if(this.flight) {
+      const {t:start,lane,d,duration}=this.flight
+      const u=Math.max(0,(t-start)/duration)
+      const path=phase=>{
+        const arc=4*phase*(1-phase)
+        return {
+          arc,
+          x:d*Math.min(.355,w*.248/s)*Math.sin(phase*tau)*arc,
+          up:arc*(.242+.038*Math.cos(phase*tau*2+lane))
+        }
+      }
+      const phase=Math.min(1,u)
+      const {arc,x,up}=path(phase)
+      const squash=u>1?Math.sin(Math.PI*Math.min(1,(u-1)*6)):0
+      const turn=d*tau*phase*phase*(3-2*phase)
+      this.jet={x,up,turn,arc,squash,lane}
+      if(u>1.18) this.flight=null
+      else if(u>1) {
+        const f=(u-1)/.18
+        g.globalAlpha=1-f
+        oval(g,cx,y,s*(.22+.42*f),s*.09,null,'#d7ff51',s*.026)
+        g.globalAlpha=1
+      }
+      // Sample the trajectory itself so the tail stays dense even after a slow frame.
+      for(let i=14;i>=0;i--) {
+        const stamp=t-i*.031
+        const part=(stamp-start)/duration
+        if(part<0 || part>1) continue
+        const pos=path(part)
+        const f=i/15, r=(.096-f*.066)*s
+        const px=cx+s*(pos.x+.04*Math.sin(37*stamp))
+        const py=y-s*(.4+pos.up*.78-.32*f)
+        g.globalAlpha=.95*(1-f)*Math.min(1,Math.max(0,(1.18-u)*6))
+        oval(g,px,py,r,r,'#b1ff19','#407b0a',s*.009)
+        oval(g,px+r*.23,py-r*.33,r*.46,r*.28,'#f1ff9d')
+      }
+      g.globalAlpha=1
+    }
   }
 
   puff(t,lane,style,combo) {
     if (combo && combo%8===0) this.paper=Array.from({length:14},(_,i)=>({
       t, d:i%2?1:-1, speed:.32+Math.random()*.55, lift:1.55+Math.random()*1.25, i
     }))
-    this.particles.push({t,lane,style,side:lane<2?1:-1})
-    if (this.particles.length>6) this.particles.shift()
+    const side=lane<2?1:-1
+    for(const old of this.particles) if(old.side===side) old.button.remove()
+    this.particles=this.particles.filter(p=>p.side!==side)
+    const button=document.createElement('button')
+    button.className='gas'
+    button.setAttribute('aria-label','Spräck molnet')
+    const cloud={t,lane,style,side,button}
+    const pop=()=>{
+      if (!this.particles.includes(cloud)) return
+      this.particles=this.particles.filter(p=>p!==cloud)
+      button.remove()
+      this.onPop(lane,style)
+    }
+    button.onpointerdown=e=>{ e.preventDefault(); pop() }
+    button.onclick=pop
+    document.getElementById('clouds').append(button)
+    this.particles.push(cloud)
   }
 
   draw(t,beat) {
@@ -230,7 +300,12 @@ export class Stage {
       g.fillRect(-s*.007,-s*.014,s*.014,s*(.017+.018*Math.sin(a)))
       g.restore()
     }
-    this.particles=this.particles.filter(p=>t-p.t<.96)
+    this.fly(g,t)
+    this.particles=this.particles.filter(p=>{
+      if(t-p.t<1.38) return true
+      p.button.remove()
+      return false
+    })
     if(this.paper.length) this.paper=this.paper.filter(p=>t-p.t<1.17)
     for (const p of this.paper) {
       const dt=t-p.t
@@ -266,13 +341,16 @@ export class Stage {
     for (const puff of this.particles) this.smoke(g,puff,t-puff.t)
   }
 
-  smoke(g,{side,lane,style},age) {
+  smoke(g,{side,lane,style,button},age) {
     const {w,cx,y,s}=this.layout
-    const f=Math.max(0,age/.96)
+    const f=Math.max(0,age/1.38)
     const pop=1-(1-Math.min(1,f*3))**3
     const x=cx+side*Math.min(s*(.19+.23*pop+.12*f),w*.335)
     const py=y-s*(.405+.13*f+.17*f*f+(lane===2?.1:lane===1?-.08:0))
     const r=s*(.084+.061*pop+.025*f)
+    const size=Math.max(60,r*2.7)
+    button.style.width=button.style.height=size+'px'
+    button.style.transform='translate3d('+(x-size/2)+'px,'+(py-size/2)+'px,0)'
     const edge='#285715', green='#aafa18'
     g.save()
     g.globalAlpha=Math.min(1,3.8*(1-f))
@@ -320,6 +398,11 @@ export class Stage {
       ['BRUM!','PYS!','TUT!','BÖÖÖ!'],['PLOPP!','SMACK!','PING!','PONG!']][style][lane]
     g.strokeText(word,0,0)
     g.fillText(word,0,0)
+    if (f>.23) {
+      g.font=Math.max(11,s*.047)+'px Bungee, sans-serif'
+      g.strokeText('TRYCK!',0,r*.61)
+      g.fillText('TRYCK!',0,r*.61)
+    }
     g.restore()
   }
 }

@@ -8,7 +8,10 @@ Ett svenskt rytmspel med Three.js, Vite och Web Audio. Ingen backend, inloggning
 
 Tryck på Play för att starta ljudet. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
 
-**Baktryck** är ett originalspår på 96 sekunder med 199 noter. Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
+Suno-låten **Bajs Chrille Prutt Dans** är cirka 94 sekunder lång med 178 noter, varav nio hållnoter. Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
+
+- **Randig svans** betyder att du kan hålla inne knappen eller tangenten. Du får träffen direkt och 100 bonuspoäng om du håller till slutet. Släpper du inom de sista 120 ms räknas det också. Ett för tidigt släpp kostar varken liv eller combo.
+- **Grönt moln** kan spräckas genom att trycka på det. Molnet ger ett nytt ljud och en flygtur med gassvans. Var åttonde träff ger automatiskt en längre flygtur och megafjärt. En molntryckning påverkar inte notpoängen.
 
 | Före | Nu vid åtta i combo |
 | --- | --- |
@@ -22,7 +25,7 @@ Bilderna är från automatiserade mobiltester i Chromium. Den högra kommer frå
 | Good | högst 260 ms | 60 | +3 |
 | Miss | utanför tidsfönstret | 0 | −3 |
 
-Från fullt liv krävs 34 missar utan träff. När flera noter i samma spår kan träffas väljs den närmaste. Feltryck i ett tomt spår straffas inte. Multiplikatorn ökar efter varje tiotal träffar upp till 4×. Träffsäkerheten viktar Good till 65 %. En perfekt runda ger 73 600 poäng. Justera reglerna i src/round.js.
+Från fullt liv krävs 34 missar utan träff. När flera noter i samma spår kan träffas väljs den närmaste. Feltryck i ett tomt spår straffas inte. Multiplikatorn ökar efter varje tiotal träffar upp till 4×. Träffsäkerheten viktar Good till 65 %. En perfekt runda med alla hållbonusar ger 66 100 poäng. Justera reglerna i src/round.js.
 
 ## Fortsätt i molnet
 
@@ -66,9 +69,20 @@ Modellen är 1,95 enheter hög och tittar längs +Z. Skelettet animeras i realti
 
 ## Musik och synk
 
-[public/audio/baktryck.mp3](public/audio/baktryck.mp3) är en egen instrumental i d-moll. Inga inspelningar eller loopar från andra låtar ingår. scripts/disco.mjs syntetiserar trummor, bas, gitarrackord, stråkar och blås. Efterklangen viks runt skarven för loopning. De 48 takterna i 4/4 med 120 BPM tar 96 sekunder. En runda spelar ett varv. Den första takten är inräkning. Svårigheten ökar med täthet, synkoper och dubbelnoter. Behåll BPM och taktantal i synk mellan src/song.js och scripts/disco.mjs.
+[public/audio/baktryck.mp3](public/audio/baktryck.mp3) är den Suno-version som Jonas och Badhi lagt i repot. Behåll originalfilerna när du justerar mixen. De gamla syntesskripten disco.mjs och puffs.mjs är experiment från första prototypen. Körning av scripts/music.sh skriver bara till tmp, så att den aktuella ljuduppsättningen bevaras.
 
-scripts/puffs.mjs skapar mono-WAV med oregelbundna luftpulser, resonansfilter och brus. puff-0 till puff-3 utgår från D2, A2, D3 och F3. band.js justerar tonhöjden efter ackordet och sänker bakgrunden vid träff. miss.wav är ett separat kort pip. För att rendera om filerna i en Codespace med Node 22 och FFmpeg, kör `bash scripts/music.sh`. Checka in resultatet i public/audio. De färdiga filerna ingår redan i repot.
+Notkartan i src/song.js följer uppmätta trumslag i ljudfilen. Takten ligger nära 125 BPM men glider något, särskilt runt pausen vid 60 sekunder. Funktionen atBeat interpolerar från slag till sekunder och beatAt gör det omvända för dansen. Varje sträng är en takt med en åttondel per tecken. Punkt betyder vila, streck förlänger föregående not och bokstäver A–D är dubbelnoter. Justera anchors och notmönstren tillsammans om musikfilen byts ut.
+
+| Fil i public/audio | Funktion |
+| --- | --- |
+| puff-0.wav | Torr, vänster |
+| puff-1.wav | Blöt, ner |
+| puff-2.wav | Lång, upp och uthållen del av hållnoter |
+| puff-3.wav | Pipig, höger |
+| combo.wav | Megafjärt var åttonde träff |
+| miss.wav | Kort missljud |
+
+De fyra spåren och megafjärten använder de levererade ElevenLabs-samplingarna. I src/band.js anger tabellen lanes startförskjutning, längd, nivå och hastighet per ljud. Musiken sänks kort vid träff och tydligare vid mega. Tonhöjden varierar försiktigt. Mjuka starter och uttoningar, högpass på effekterna, kompressor och en sista mjuk nivåbegränsning hanterar överlappande ljud. En hållnot använder en sammanhängande bit av den långa inspelningen utan klippt loop.
 
 Webbläsaren förladdar filerna men skapar AudioContext först efter Play. Noterna och dansen följer currentTime. Paus sparar tidspositionen och skapar en ny ljudkälla vid återupptagning. Ljudknappen stänger av ljudet. Volymreglaget finns i pausmenyn och under Så spelar du.
 

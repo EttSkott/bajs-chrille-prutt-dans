@@ -21,6 +21,19 @@ async function run(engine) {
           super(...args)
           window.contexts.push(this)
         }
+        createWaveShaper() {
+          const ceiling=super.createWaveShaper()
+          const meter=this.createAnalyser()
+          ceiling.connect(meter)
+          meter.fftSize=4096
+          const block=new Float32Array(meter.fftSize)
+          window.peak=0
+          setInterval(()=>{
+            meter.getFloatTimeDomainData(block)
+            for(const x of block) window.peak=Math.max(window.peak,Math.abs(x))
+          },40)
+          return ceiling
+        }
         createDynamicsCompressor() {
           const c=super.createDynamicsCompressor()
           window.compressor=c
@@ -69,9 +82,11 @@ async function run(engine) {
           const score=document.querySelector('#score').textContent
           if (!used.has('key')) {
             document.dispatchEvent(new KeyboardEvent('keydown',{code:['KeyA','KeyS','KeyW','KeyD'][lane]}))
+            document.dispatchEvent(new KeyboardEvent('keyup',{code:['KeyA','KeyS','KeyW','KeyD'][lane]}))
             if (document.querySelector('#score').textContent!==score) used.add('key')
           } else {
-            pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))
+            pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))
+            pad.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',pointerId:6}))
             if (document.querySelector('#score').textContent!==score) used.add('touch')
           }
         }
@@ -85,6 +100,9 @@ async function run(engine) {
     await page.waitForSelector('body[data-state=result]',{timeout:42000})
     assert.equal(await page.locator('#heading').textContent(),'Game over')
     assert.equal(await page.locator('.note').count(),0)
+    const peak=await page.evaluate(()=>window.peak)
+    console.log(name,'peak after limiting:',peak)
+    assert.ok(peak>.025 && peak<1)
     await shot('gameover')
     await page.tap('#confirm')
     await page.waitForSelector('body[data-state=playing]')

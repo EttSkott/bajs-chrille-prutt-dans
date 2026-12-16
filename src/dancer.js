@@ -43,6 +43,7 @@ export class Dancer {
   }
 
   resize({cx,y,s}) {
+    this.unit=s
     const side=Math.round(s*1.72)
     this.canvas.style.left=(cx-side/2)+'px'
     this.canvas.style.top=(y-s/2-side/2)+'px'
@@ -54,11 +55,26 @@ export class Dancer {
     this.event={t,lane:note.lane,miss:note.result==='miss',spin:combo>0 && combo%8===0}
   }
 
-  draw(t,beat,combo,playing) {
+  draw(t,beat,combo,playing,jet) {
     if(!this.rig) return
     const style=playing?this.style:Math.floor(beat/8)%4
     const p=choreography(beat,style)
     const k=playing?accent(p,this.event,t,style):0
+    if(jet) {
+      p.turn+=jet.turn
+      p.down+=jet.squash*.22
+      p.scale-=jet.squash*.12
+      p.jump*=1-jet.arc
+      p.bend+=jet.squash*.38
+      for(const d of [-1,1]) {
+        p.legs[d].up+=.21*jet.arc
+        p.legs[d].kick-=.24*jet.arc
+        p.arms[d].height+=jet.arc*(jet.lane%2?.28:.12)
+      }
+    }
+    const arc=jet?.arc??0
+    this.body.rotation.z=jet?Math.sin(jet.turn)*arc*(jet.lane%2?.75:-.5):0
+    this.canvas.style.transform=jet?'translate3d('+jet.x*this.unit+'px,'+(-jet.up*this.unit)+'px,0) scale('+(1-.27*arc)+')':''
     this.rig.dance(p)
     this.body.scale.set(1-(p.scale-1)*.52,p.scale,1)
     this.body.rotation.y=p.turn+.115*Math.sin(beat*Math.PI)

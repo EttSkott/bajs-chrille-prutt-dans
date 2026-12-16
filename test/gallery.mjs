@@ -17,6 +17,8 @@ try {
   page.on('console',m=>{if(m.type()==='error') console.error(m.text().slice(0,200))})
   await page.addInitScript(()=>{
     window.playhead=0
+    // Keep particle lifetimes independent of screenshot speed on the software GPU.
+    performance.now=()=>window.playhead*1000
     window.AudioContext=class extends window.AudioContext {
       get currentTime(){ return window.playhead }
     }
@@ -27,14 +29,32 @@ try {
   await page.tap('#play')
   await page.waitForSelector('body[data-state=playing]',{timeout:8000})
   const chart=song()
+  const capture=async label=>{
+    const jpg=await page.screenshot({path:'test-output/'+label+'.jpg',type:'jpeg',quality:84})
+    if(process.env.REVIEW_FRAMES) console.log('SHOT_'+label+'\n'+jpg.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+  }
   let previous=0
-  for(const n of [5,8,11,18,25,chart.notes.length]) {
+  for(const n of [5,8,9,11,18,25,chart.notes.length]) {
     const notes=chart.notes.slice(previous,n)
     const result=await page.evaluate(async notes=>{
       for(const note of notes) {
         window.playhead=note.time+.18
         const pad=document.querySelectorAll('.pad')[note.lane]
-        pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))
+        if(note.end) {
+          window.playhead=note.time-.28
+          await new Promise(requestAnimationFrame)
+          await new Promise(requestAnimationFrame)
+          window.playhead=note.time+.18
+        }
+        const key=note.end && note.lane===2
+        if(key) document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
+        else pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:5}))
+        if(note.end) {
+          if(!pad.classList.contains('holding')) throw Error('Hold did not start')
+          window.playhead=note.end+.16
+        }
+        if(key) document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+        else pad.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',pointerId:5}))
       }
       window.playhead+=.14
       await new Promise(requestAnimationFrame)
@@ -43,7 +63,23 @@ try {
     assert.deepEqual(result,[names[Math.floor(n/8)%4],n+'×'])
     if(n<chart.notes.length) {
       await page.waitForTimeout(85)
-      await page.screenshot({path:'test-output/combo-'+n+'.jpg',type:'jpeg',quality:84})
+      await capture('combo-'+n)
+      if(n===5) {
+        const cloud=page.locator('.gas').last()
+        const rect=await cloud.boundingBox({timeout:3000})
+        await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2)
+        await page.waitForFunction(()=>document.querySelector('#chrille').style.transform.includes('scale('),null,{timeout:3000})
+        assert.equal(await page.locator('#combo').textContent(),'5×')
+        await page.evaluate(()=>window.playhead+=.28)
+        await page.waitForTimeout(110)
+        await capture('flight')
+      }
+      if(n===8) {
+        await page.evaluate(t=>window.playhead=t,chart.notes[8].time-.49)
+        await page.waitForSelector('.tail',{timeout:3500})
+        await capture('hold')
+      }
+      if(n===9) assert.equal((await page.locator('#score').textContent()).replace(/\s/g,''),'1000')
     }
     previous=n
   }

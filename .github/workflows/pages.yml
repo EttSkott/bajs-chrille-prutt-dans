@@ -61,7 +61,7 @@ jobs:
           SITE: ${{ steps.deploy.outputs.page_url }}
         run: |
           echo "$SITE"
-          for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/puff-{0..3}.wav audio/miss.wav sw.js; do
+          for file in index.html manifest.webmanifest model/chrille.glb audio/baktryck.mp3 audio/combo.wav audio/puff-{0..3}.wav audio/miss.wav sw.js; do
             curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
             echo "$file $(wc -c < response)"
             case "$file" in
