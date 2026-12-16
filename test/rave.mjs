@@ -37,6 +37,12 @@ try {
   }
   await open()
   assert.equal(await read('styleName'),'Hakkefis')
+  await page.tap('#styleName')
+  assert.equal(await page.locator('#danceList button[aria-pressed]').count(),11)
+  await capture('picker')
+  await page.tap('#autoDance')
+  await page.locator('#danceList button').nth(6).tap()
+  assert.equal(await read('styleName'),'Mirin’ Muzz')
   await page.tap('#skins')
   await page.tap('#clown')
   await page.locator('#swatches button').nth(1).tap()
@@ -44,6 +50,7 @@ try {
   await capture('bare')
   await page.tap('#ready')
   await open()
+  assert.equal(await read('styleName'),'Mirin’ Muzz')
   await page.tap('#skins')
   assert.equal(await read('styleName'),'Bassdasset')
   assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'false')
@@ -73,6 +80,7 @@ try {
     },notes)
     await wait(Math.max(chart.atBeat(beat),notes.at(-1)?.end??0))
     await capture('step'+Math.floor(beat))
+    if(beat>40)assert.equal(await read('dance'),'Mirin’ Muzz')
     previous=beat
   }
   await wait(61)
@@ -88,6 +96,10 @@ try {
   assert.equal(await read('high'),'0')
   await page.tap('#songs')
   assert.equal((await read('high')).replace(/\s/g,''),'39500')
+  await page.tap('#styleName')
+  await page.tap('#autoDance')
+  await page.tap('#surprise')
+  assert.notEqual(await read('styleName'),'Mirin’ Muzz')
   assert.deepEqual(errors,[])
-  console.log('Passed Hardstyle, outfits, face switch, DJ, full chart and independent records')
+  console.log('Passed pinned dance, random, Hardstyle, outfits, face switch, DJ, full chart and independent records')
 } finally { await browser.close(); await server.close() }

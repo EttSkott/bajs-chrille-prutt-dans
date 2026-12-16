@@ -120,7 +120,12 @@ function muzz(b) {
   const i=Math.floor(b/2), f=b-i*2
   const p=parts[i](b)
   // Finish the return to both feet before the downbeat.
-  if(f>1.62) mix(p,parts[(i+1)%4](b),ease((f-1.62)/.38))
+  if(f>1.62) {
+    const w=ease((f-1.62)/.38)
+    mix(p,parts[(i+1)%4](b),w)
+    // Arc the fist forward on the way to the biceps pose, clear of the shoulder.
+    if(i===2)p.arms[-1].front+=.16*4*w*(1-w)
+  }
   return p
 }
 
@@ -278,8 +283,8 @@ function mirin(b) {
   p.look=-.45*drive
   p.nod=.16+.34*cos(TAU*(b-.13))
   p.tilt=.115*drive
-  mix(p,{turn:-.38,lean:-.22,hip:.18,twist:.27,x:.078,yaw:-.29,
-    down:.138-.045*hit,bend:-.17-.09*hit,look:1.04,nod:-.18+.16*hit,tilt:.23},flex)
+  mix(p,{turn:.13,lean:.16,hip:-.13,twist:-.28,x:-.078,yaw:.13,
+    down:.138-.045*hit,bend:-.17-.09*hit,look:-.96,nod:-.09+.16*hit,tilt:-.14},flex)
   for(const d of sides) {
     const lift=.5+.5*d*drive, hook=d*sin(PI*(b-.12))
     p.legs[d]=foot(.274,0,.052*d,.46)
@@ -287,8 +292,8 @@ function mirin(b) {
       .165+.19*lift-.089*hook,.75+.21*lift,.98)
     const w=TAU*(b-.08)+d*PI/2
     mix(a,hand(.126+.22*cos(w),.05+.278*sin(w),.3-.076*cos(w),.86,.94),whirl)
-    mix(a,d<0?hand(.184,.207+.049*hit,.069,1,.99):
-      hand(.406,.303+.024*hit,.14,.12,.87,1),flex)
+    mix(a,d<0?hand(.236,.214+.049*hit,.068,1,.99):
+      hand(.405,.319+.024*hit,.099,.12,.87,1),flex)
     p.arms[d]=a
   }
   return p
@@ -301,8 +306,7 @@ function runningMan(b) {
   const side=snap(cos(PI*b/4)), pump=-cos(PI*(b-.11))
   p.turn=.83*side
   p.x=.14*sin(PI*b/4)+.051*lead
-  p.down=.167-.098*step
-  p.jump=.045*step
+  p.down=.163-.082*step
   p.hip=.112*lead
   p.twist=.19*lead
   p.yaw=-.38*lead
@@ -385,7 +389,7 @@ function jumper(b) {
     p.legs[d]=foot(.193+.41*star+d*p.x,up,z,.28+.28*star,-.98*z)
     const a=d*lead*kick
     p.arms[d]=hand(.229+.168*star,-.23+.206*kick-.325*a+.302*star,
-      .154-.293*a,.57,.88)
+      .154-.246*a+.15*star,.57,.88)
   }
   return p
 }
@@ -424,7 +428,7 @@ function melbourne(b) {
 const dances=[muzz,shuffle,clown,bus,serve,hakken,mirin,runningMan,liquid,jumper,melbourne]
 export function choreography(beat,style,previous=null) {
   const pose=dances[style]((beat%8+8)%8)
-  if(previous) mix(pose,previous.pose,1-ease(previous.age/.22))
+  if(previous) mix(pose,previous.pose,1-ease(previous.age/.24))
   return pose
 }
 

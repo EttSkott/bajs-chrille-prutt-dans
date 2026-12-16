@@ -16,5 +16,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium >/tmp/playwright.log
       - run: npm test && npm run build
-        continue-on-error: true
+      - run: REVIEW_FRAMES=1 node test/rave.mjs
       - run: node test/poses.mjs

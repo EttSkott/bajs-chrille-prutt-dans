@@ -1,3 +1,4 @@
+import {installPicker,soloStyle} from './picker.js'
 import { ToiletDJ } from './dj.js'
 import {installWardrobe,preferences} from './outfits.js'
 import { MenuMusic } from './menu-music.js'
@@ -37,7 +38,7 @@ $('songs').onclick=()=>{
   rave=!rave
   try {localStorage.setItem('pruttdans.låt',rave?'muzz':'baktryck')}catch{}
   selectTrack()
-  selected=rave?hardstyleStart:0
+  if(!picker.solo)selected=rave?hardstyleStart:0
   preview()
   $('songLabel').animate([{scale:1.26},{scale:1}],{duration:260})
 }
@@ -78,14 +79,17 @@ $('nextMix').onclick=()=>{
   playlist.play(true)
 }
 
-let selected=rave?hardstyleStart:0, previewStart=0, startBeat=0
+let selected=soloStyle(), previewStart=0, startBeat=0
+if(selected<0)selected=rave?hardstyleStart:0
+const picker=installPicker(()=>selected,index=>preview(index-selected))
 function preview(delta=0) {
   selected=(selected+delta+names.length)%names.length
   $('styleName').textContent=names[selected]
   previewStart=wall()
   startBeat=Math.floor(playlist.beat??0)
   if(delta) menuSound()
-  dancer?.reset(selected)
+  if(picker.solo)picker.save()
+  dancer?.reset(selected,previewStart)
 }
 
 
@@ -204,11 +208,11 @@ function menu() {
 $('back').onclick = menu
 $('help').onclick = () => dialog('Så spelar du',
   '<div class="miniArrows">'+arrows+'</div>'+
-  '<p>Byt låt växlar mellan Hardstyle och Baktryck. Välj dans med pilarna bredvid Chrille. Byt kläder eller ta av näsan under Skins.</p>'+
+  '<p>Byt låt växlar mellan Hardstyle och Baktryck. Tryck på dansnamnet för att välja bland elva danser. Slå av automatiska byten för att behålla din favorit. Byt kläder eller ta av näsan under Skins.</p>'+
   '<p>Tryck när den fallande pilen möter samma pil längst ner. Två pilar samtidigt? Använd båda tummarna!</p>'+
   '<p>På dator funkar <b>piltangenterna</b> eller <b>A S W D</b> i den ordningen.</p>'+
   '<p><b>Lång svans?</b> Håll kvar tills den tar slut för 100 extra poäng. Släpper du tidigare behåller du träffen.</p>'+
-  '<p>Spräck moln för att flyga. Åtta i rad ger en megafjärt och ny dans. Tryck på DJ Dasset för att spola. Det är gratis. Än så länge.</p>',
+  '<p>Spräck moln för att flyga. Åtta i rad ger en megafjärt. Tryck på DJ Dasset för att spola. Det är gratis. Än så länge.</p>',
   'Jag fattar',menu,false)
 $('sound').onclick = () => {
   setSilence(!music.muted)
@@ -256,7 +260,7 @@ function pause() {
 async function play(resume=false) {
   if (busy) return
   busy=true
-  $('skins').disabled=$('songs').disabled=$('play').disabled=true
+  $('styleName').disabled=$('skins').disabled=$('songs').disabled=$('play').disabled=true
   const menuBuffer=playlist.voice?.index===0 ? playlist.voice.source.buffer : null
   playlist.stop()
   $('play').querySelector('span').textContent='Laddar gas…'
@@ -268,7 +272,7 @@ async function play(resume=false) {
       countIn=-1
       clearTrack()
       dj.reset()
-      dancer.rave=rave
+      dancer.rave=rave && !picker.solo
       dancer.reset(selected)
       pausedAt=0
       updateHUD()
@@ -285,7 +289,7 @@ async function play(resume=false) {
     dialog('Hoppsan','<p>Ljudet kunde inte starta. Tryck på Play igen.</p>','OK',menu,false)
   } finally {
     busy=false
-    $('skins').disabled=$('songs').disabled=$('play').disabled=false
+    $('styleName').disabled=$('skins').disabled=$('songs').disabled=$('play').disabled=false
     $('play').querySelector('span').textContent='Play'
   }
 }
@@ -352,7 +356,7 @@ function feedback(events) {
     else {
       if (note.combo && note.combo%8===0) {
         dj.combo(t)
-        dancer.switchDance((dancer.style+1)%names.length,t,chart.beatAt(t),Math.round(note.beat)+3)
+        if(!picker.solo)dancer.switchDance((dancer.style+1)%names.length,t,chart.beatAt(t),Math.round(note.beat)+3)
         $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
       music.hit(note,note.time-now())
@@ -364,7 +368,7 @@ function feedback(events) {
   updateHUD()
   if(!last) return
   const combo=round.combo
-  const joke=combo && last.end?'Håll kvar!':combo===0?['Läckage!','Bromsspår!','Aj, min ring!','Blötfis!'][round.miss%4]:combo%8===0?'Ny dans!':combo%4===0
+  const joke=combo && last.end?'Håll kvar!':combo===0?['Läckage!','Bromsspår!','Aj, min ring!','Blötfis!'][round.miss%4]:combo%8===0?(picker.solo?'Megafjärt!':'Ny dans!'):combo%4===0
     ? ['Rumptrumpet!','Kalsongkaos!','Brun dimma!','Tarmageddon!','Ring en rörmokare!'][Math.floor(combo/4)%5]:''
   announce(last.result+'!',joke,{perfect:'#baff31',good:'#46eeff',miss:'#ff599d'}[last.result])
 }
@@ -441,7 +445,8 @@ function tick() {
 function frame(ms) {
   requestAnimationFrame(frame)
   const playing=state==='playing'
-  if (document.hidden || ms-lastFrame<(playing?12:31)) return
+  const previewing=state==='menu' && !dancer?.dressing && ms/1000-previewStart<24
+  if (document.hidden || ms-lastFrame<(playing||previewing?13:31)) return
   lastFrame=ms
   if (state==='paused' || intro.active) return
   if (state==='menu') playlist.update()

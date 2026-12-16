@@ -45,6 +45,7 @@ export function installWardrobe(dancer,prefs,resize,preview) {
   }
   function toggle(open) {
     dancer.dressing=open
+    get('styleName').disabled=open
     zoom(false)
     get('menu').classList.toggle('dressing',open)
     for(const id of ['closetTitle','drawer','portrait']) get(id).hidden=!open

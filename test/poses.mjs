@@ -19,7 +19,7 @@ try{
     dancer.resize({cx:144,y:260,s:252})
     window.paint=(g,b,x,y,w)=>{
       dancer.draw(b/2.5,b,0,false,null)
-      const size=canvas.width, k=w*1.72*.88
+      const size=canvas.width, k=w*1.72*.78
       const bg=g.createLinearGradient(0,y,0,y+w)
       bg.addColorStop(0,'#1a0937')
       bg.addColorStop(.55,'#8e48b2')
@@ -27,8 +27,8 @@ try{
       g.fillStyle=bg
       g.fillRect(x,y,w,w)
       g.fillStyle='#be70ff'
-      g.fillRect(x,y+w*.89,w,2)
-      g.drawImage(canvas,0,0,size,size,x+(w-k)/2,y+(w-k)/2,w*1.72*.88,w*1.72*.88)
+      g.fillRect(x,y+w*.90,w,2)
+      g.drawImage(canvas,0,0,size,size,x+(w-k)/2,y+(w-k)/2+.044*w,k,k)
     }
   })
   for(const style of [6,7,8,9,10,0]) {
@@ -41,5 +41,29 @@ try{
       return c.toDataURL('image/jpeg',.88).split(',')[1]
     },style)
     console.log('SHOT_d'+style+'\n'+data.match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+  }
+  for(const style of [6,7,8,9,10]) {
+    const s=256, frames=64
+    const png=await page.evaluate(({i,s,frames})=>{
+      const c=document.createElement('canvas')
+      c.width=s;c.height=s*frames
+      const g=c.getContext('2d')
+      window.dancer.reset(i)
+      window.dancer.wardrobe.apply(i-5,false)
+      for(let j=0;j<frames;j++){
+        g.save()
+        g.beginPath()
+        g.rect(0,j*s,s,s);g.clip()
+        window.paint(g,j/8,0,j*s,s)
+        g.restore()
+      }
+      return c.toDataURL('image/png').split(',')[1]
+    },{i:style,s,frames})
+    const data=await sharp(Buffer.from(png,'base64')).removeAlpha().raw().toBuffer()
+    const result=await sharp(data,{raw:{width:s,height:s*frames,pageHeight:s,channels:3}})
+      .webp({quality:79,delay:Array(frames).fill(50),loop:0,effort:3}).toBuffer()
+    const meta=await sharp(result,{animated:true}).metadata()
+    if(meta.pages!==frames)throw Error('wrong animation dimensions '+meta.pages)
+    console.log('WEBP_'+style+'\n'+result.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_WEBP')
   }
 }finally{await browser.close();await server.close()}
