@@ -49,7 +49,7 @@ test('every loop wraps smoothly and the GLB remains posed at every subdivision',
   }
 })
 
-test('muzz feet stay planted, the glide pivots, kicks alternate and the left index flicks',()=>{
+test('muzz feet stay planted, the glide pivots, kicks alternate and the raised hand flexes',()=>{
   const rig=loadSkeleton()
   for(let i=0;i<48;i++) {
     rig.dance(choreography(i/32,0))
@@ -61,14 +61,14 @@ test('muzz feet stay planted, the glide pivots, kicks alternate and the left ind
   assert.ok(choreography(2.25,0).legs[1].toe*choreography(2.75,0).legs[1].toe<0)
   assert.ok(choreography(4.5,0).legs[1].kick*choreography(5.5,0).legs[1].kick<0)
   const pose=choreography(6.5,0)
-  assert.ok(pose.arms[-1].elbow>.9 && pose.arms[1].height>.37)
+  assert.ok(pose.arms[-1].elbow>.9 && pose.arms[1].height>.37 && pose.arms[1].point===1)
   rig.dance(pose)
   const joint=rig.bones.middle02L.bone
   const offbeat=joint.quaternion.clone()
   rig.dance(choreography(7,0))
   assert.ok(offbeat.angleTo(joint.quaternion)>.38)
   rig.dance(pose)
-  assert.ok(offbeat.angleTo(joint.quaternion)<.0001)
+  assert.ok(offbeat.equals(joint.quaternion))
 })
 
 test('later hits do not interrupt a combo turn, landing bends knees before resetting',()=>{

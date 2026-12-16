@@ -219,6 +219,7 @@ $('play').onclick = () => play()
 function clearTrack() {
   $('highway').replaceChildren()
   stage.clearClouds()
+  $('dance').classList.remove('inFlight')
   inputs.clear()
   $('dance').getAnimations().forEach(a=>a.cancel())
   $('judge').getAnimations().forEach(a=>a.cancel())
@@ -275,8 +276,7 @@ function feedback(events) {
     if (note.result==='miss') music.miss()
     else {
       if (note.combo && note.combo%8===0) {
-        dancer.style=(dancer.style+1)%names.length
-        dancer.firstBeat=Math.round(note.beat)+3
+        dancer.switchDance((dancer.style+1)%names.length,t,beatAt(t),Math.round(note.beat)+3)
         $('dance').animate([{scale:'1.16',color:'#bcff34'},{scale:'1'}],{duration:540})
       }
       music.hit(note,note.time-now())
@@ -372,6 +372,7 @@ function frame(ms) {
   const beat=playing?tick():(t-previewStart)*2
   if(playing && state!=='playing') return
   stage.draw(t,beat+4)
+  $('dance').classList.toggle('inFlight',(stage.jet?.arc??0)>.16)
   dancer?.draw(t,beat,playing?round.combo:0,playing,stage.jet)
 }
 

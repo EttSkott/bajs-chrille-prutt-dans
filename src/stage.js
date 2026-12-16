@@ -206,8 +206,8 @@ export class Stage {
     const {w,s,wide}=this.layout
     const duration=step*(mega?2.16:1.55)
     this.flight={start:t+.105*duration,duration,lane,side:lane<2?-1:1,mega,
-      width:Math.min(mega?.58:.48,w*(wide?.137:.275)/s),
-      height:mega?.293:.23,boost:t}
+      width:Math.min(mega?.56:.465,w*(wide?.131:.241)/s),
+      height:mega?.29:.228,boost:t}
   }
 
   fly(g,t) {

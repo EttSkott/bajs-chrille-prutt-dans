@@ -179,3 +179,5 @@ body[data-state=result] #track { visibility:hidden }
 @media (max-height:480px) and (orientation:landscape) {
   #menu #styleName { top:89%!important }
 }
+#dance { transition:opacity .1s }
+#dance.inFlight { opacity:0 }

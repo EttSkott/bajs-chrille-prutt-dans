@@ -6,14 +6,14 @@ Ett svenskt rytmspel med Three.js, Vite och Web Audio. Ingen backend, inloggning
 
 ## Spela
 
-Tryck på Play för att starta ljudet. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
+Välj startdans med pilarna bredvid Chrille. Låt menyn stå kvar för att se en hel loop. Först ut är **Muskelfis Muzz**. Tryck på Play för att starta ljudet. Tryck på pilen längst ner när den fallande pilen når mitten av knappen. Dubbelnoter går att spela med två tummar. Använd piltangenter eller A, S, W, D i ordningen vänster, ner, upp, höger. Mellanslag och Escape pausar. Spelet pausar också när fliken döljs.
 
 Suno-låten **Bajs Chrille Prutt Dans** är cirka 94 sekunder lång med 178 noter, varav nio hållnoter. Åtta träffar i följd byter dans och utlöser en skur av toarullar. En miss bryter combon men du behåller den aktuella dansen.
 
 - **Randig svans** betyder att du kan hålla inne knappen eller tangenten. Du får träffen direkt och 100 bonuspoäng om du håller till slutet. Släpper du inom de sista 120 ms räknas det också. Ett för tidigt släpp kostar varken liv eller combo.
 - **Grönt moln** kan spräckas genom att trycka på det. Molnet ger ett nytt ljud och en flygtur med gassvans. Var åttonde träff ger automatiskt en längre flygtur och megafjärt. En molntryckning påverkar inte notpoängen.
 
-| Före | Nu vid åtta i combo |
+| Före | Första versionen med skelett |
 | --- | --- |
 | <img src="docs/before.jpg" alt="Chrille i T-pose" width="290"> | <img src="docs/after.jpg" alt="Chrille med böjda armar och knän under en pruttcombo" width="290"> |
 
@@ -49,7 +49,8 @@ npm run dev -- --host 0.0.0.0
 | src/band.js | Förladdning, uppspelning, volym, paus och transponering av samplingarna |
 | src/dancer.js | GLTFLoader, Meshopt, kamera, ljus och 3D-rendering |
 | src/rig.js | Tvåledslösare för knän och armbågar samt omräkning till skelettets lokala axlar |
-| src/moves.js | Danser, träffposer, missreaktion och snurr |
+| src/moves.js | Dansloopar, reaktioner på noter, hopp och landning |
+| src/flight.js | Flygbana, rotation runt midjan, avstamp och knäböj vid landning |
 | src/stage.js | Scen, publik, lampor, tecknade gasmoln och flygande toarullar |
 | scripts/assets.mjs | Genererar appikoner från public/icon.svg |
 | public/manifest.webmanifest, public/sw.js och scripts/cache.mjs | Installation på hemskärmen och versionsstyrd offlinecache |
@@ -60,12 +61,20 @@ npm run dev -- --host 0.0.0.0
 
 Spelfilen är [public/model/chrille.glb](public/model/chrille.glb). Originalet [assets/BajsChrille.glb](assets/BajsChrille.glb) har redan ett skelett med 53 ben. Det gamla OBJ-paketet finns kvar i assets för referens. Inga modellfiler hämtas från externa tjänster. Vid modellbyte kör du `bash scripts/model.sh` i Codespaces, kontrollerar att benen har kvar sina namn och checkar in den färdiga GLB-filen. Vanliga byggen använder den incheckade versionen.
 
-Modellen är 1,95 enheter hög och tittar längs +Z. Skelettet animeras i realtid. Det behövs inga bakade klipp. Funktionen choreography i src/moves.js anger positioner för höfter, handleder och fötter utifrån taktslag. Rig.dance böjer benen mot målen. Funktionen accent lägger träffar ovanpå dansen, med sidokick, hukning, rakethopp eller bakåtlutning. Vid miss sjunker axlarna och huvudet nickar ned. Lägg till dansnamn och rörelser i moves.js och matchande effekter i stage.js och band.js.
+Modellen är 1,95 enheter hög och tittar längs +Z. Skelettet animeras i realtid. Det behövs inga bakade klipp. Funktionen choreography i src/moves.js anger positioner för höfter, handleder och fötter utifrån taktslag. Rig.dance böjer benen mot målen. Funktionen accent lägger träffar ovanpå dansen, med sidokick, hukning, rakethopp eller bakåtlutning. Vid miss sjunker axlarna och huvudet nickar ned. Musikens klocka styr både dans och flygning. En paus fryser även moln och rörelser.
+
+Varje dans går att spela om efter åtta slag. I src/moves.js finns en funktion per stil. De delar mål för kroppen och kan därför blandas under ett steg. Vid ny dans anger firstBeat vilket slag som blir början på nästa rörelse efter landningen. Händerna byggs från skelettets viloläge i varje bildruta, så fingrarna kan knytas och öppnas utan att vridningen växer mellan varven.
+
+- **Muskelfis Muzz** har fötterna i golvet och spänner bröstet på slag 1–2. På 3–4 glider Chrille åt sidan med häl–tå-steg. Slag 5–6 ger två jumpstyle-sparkar. På 7–8 spänner han höger biceps, pekar upp med vänster hand och viftar med fingrarna mellan slagen.
 
 - **SpongeBob Shuffle** växlar stödben och sparkar ut hälarna.
 - **Master Clown Target** pekar mot publiken och skjuter ut ringar.
 - **Smögen Buss Endurance** rattar över fartgupp och tutar ut avgaser.
-- **Pingis Fulserve** slår en serve och skickar iväg studsande fjärtar.
+- **Pingis Fulserve** kastar upp bollen, slår en serve tvärs över kroppen och skickar iväg studsande fjärtar.
+
+För att lägga till en dans uppdaterar du names och dances i samma ordning i src/moves.js. Lägg också till fyra molntexter i Stage.smoke och justera Band.pop om du vill ändra ljudet.
+
+Var åttonde träff ger en längre flygtur. Chrille tar sats, sträcker ut sig, snurrar ett varv och går ner i en djup knäböj vid landningen. I src/flight.js beräknas banan som även används för gassvansen i src/stage.js. Nya noter kan spelas genom hela hoppet. Ytterligare tryck på moln i luften ger extra gas utan att avbryta flygningen.
 
 ## Musik och synk
 
@@ -88,9 +97,9 @@ Webbläsaren förladdar filerna men skapar AudioContext först efter Play. Noter
 
 ## Bygg, testa och publicera
 
-- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt och en förlorad omgång.
+- `npm test` kontrollerar dubbelnoter, försenade bildrutor, en perfekt låt, en förlorad omgång, looparna på den levererade riggen, fotkontakt, fingrar och landning.
 - `npm run build` genererar dist/ inklusive modell och versionsmärkt service worker. Förhandsvisa med `npm run preview`.
-- Kör `npx playwright install --with-deps chromium webkit` följt av `npm run test:browser` efter bygget för webbläsartester. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
+- Kör `npx playwright install --with-deps chromium webkit` följt av `node test/gallery.mjs` och `npm run test:browser` efter bygget för webbläsartester. Workflow-filen visar inställningarna för en Linux-miljö utan bildskärm.
 
 I det här repot är Settings → Pages → Source satt till GitHub Actions. En push till main bygger, testar och publicerar automatiskt dist/ när testerna har godkänts. Kontrollera körningen i Actions. För att köra om senaste versionen utan kodändring väljer du Build, test and deploy → Run workflow.
 
@@ -106,5 +115,5 @@ För annan statisk hosting kan du importera repot i Netlify eller Vercel och anv
 - Kontrollera två samtidiga fingrar, stående och liggande läge samt installation på iPhone och Android.
 - Lägg till fler låtar, väljbar svårighet och kalibrering för Bluetooth-hörlurar. Låt det generösa träfffönstret vara standard för nybörjare.
 
-## Badhi tog över 2026-12-16
-Codex nådde usage limit efter dansuppgraderingen. Badhi klonade repot, körde tester 4/4 och build OK. Nästa steg: finslipa animation, musikbalans och mobiltest, Jonas pushar ändringar till GitHub.
+## Tidigare överlämning till Badhi den 16 december 2026
+Codex nådde usage limit efter dansuppgraderingen. Badhi klonade repot, körde tester 4/4 och build OK. Sedan dess har animering, musikbalans och mobiltester byggts ut. Se stegen ovan för fortsatt arbete.

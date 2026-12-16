@@ -210,14 +210,16 @@ function serve(b) {
 }
 
 const dances=[muzz,shuffle,clown,bus,serve]
-export function choreography(beat,style) {
-  return dances[style]((beat%8+8)%8)
+export function choreography(beat,style,previous=null) {
+  const pose=dances[style]((beat%8+8)%8)
+  if(previous) mix(pose,previous.pose,1-ease(previous.age/.22))
+  return pose
 }
 
 export function accent(p,event,t,style,jet) {
   const age=t-event.t
   if (age<0 || age>.33) return 0
-  const k=(.38+.62*ease(age/.055))*(1-ease((age-.09)/.235))*(1-.83*(jet?.air??0))
+  const k=(.21+.79*ease(age/.075))*(1-ease((age-.092)/.235))*(1-.83*(jet?.air??0))
   if (event.miss) {
     mix(p,{down:.25,bend:.52,nod:.96,look:.48*sin(age*23),yaw:0,lean:0,jump:0},k)
     for (const d of [-1,1]) mix(p.arms[d],hand(.11,-.48,.06),k)
@@ -228,7 +230,7 @@ export function accent(p,event,t,style,jet) {
   p.twist+=shake*k*.44
   p.x+=shake*k*.074
   p.scale+=k*(lane===2?.083:-.065)
-  p.turn+=side*k*[.74,.94,.46,.88][lane]
+  p.turn+=side*k*[.69,.86,.46,.78][lane]
   p.hip+=k*side*.17
   p.look-=k*side*.64
   // Four distinct accents: side kick, squat, rocket, backwards lean.
@@ -270,7 +272,7 @@ export function airborne(p,jet) {
   for(const d of sides) {
     const lead=d===side
     mix(p.legs[d],lead?foot(.305,.4*lift,.27,.54,-.58):foot(.29,.31*lift,-.4,.34,.82),air)
-    mix(p.arms[d],lead?hand(.25,.39,.09,.4,.92,1):hand(.47,-.15,-.06,.21,.23),air)
+    mix(p.arms[d],lead?hand(.365,.24,.1,.59,.92,1):hand(.47,-.15,-.06,.21,.23),air)
     mix(p.legs[d],foot(.32,0,.064,.63),squash)
     mix(p.arms[d],hand(.32,-.17,.29,.26,.17),squash)
   }

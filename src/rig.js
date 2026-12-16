@@ -35,7 +35,7 @@ export class Rig {
           const joint=this.bones[finger+'0'+i+suffix]
           if(!joint) continue
           const amount=finger==='thumb'?.23:[0,.69,.97,.55][i]
-          this.digits[suffix].push({bone:joint.bone,bind:joint.bone.quaternion.clone(),
+          this.digits[suffix].push({bone:joint.bone,bind:joint.bone.quaternion.clone().normalize(),
             amount,index:finger==='index'})
         }
       }
@@ -59,7 +59,14 @@ export class Rig {
     const start=A.offset.clone().applyQuaternion(A.parent.rotation).add(A.parent.pos)
     const u=B.offset.length(), v=C.offset.length()
     const axis=goal.clone().sub(start)
-    const length=Math.min(u+v-.001,Math.max(Math.abs(u-v)+.002,axis.length()))
+    const reach=u+v-.001
+    let length=Math.max(Math.abs(u-v)+.002,axis.length())
+    // Ease wrists into full extension instead of snapping the elbow straight.
+    // Boots keep exact contact on the floor.
+    if(!endRotation && length>reach-.055) {
+      length=reach-.055*Math.exp((reach-.055-length)/.055)
+    }
+    length=Math.min(reach,length)
     axis.normalize()
     const along=(length*length+u*u-v*v)/(2*length)
     const out=Math.sqrt(Math.max(0,u*u-along*along))

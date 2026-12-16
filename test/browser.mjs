@@ -48,6 +48,13 @@ async function run(engine) {
     }
     await shot('menu')
     assert.equal(await page.locator('#error').isVisible(),false)
+    const current=await page.locator('#styleName').textContent()
+    assert.equal(current,'Muskelfis Muzz')
+    await page.tap('#previousStyle')
+    assert.equal(await page.locator('#styleName').textContent(),'Pingis Fulserve')
+    await page.locator('#nextStyle').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('#styleName').textContent(),current)
     await page.tap('#help')
     await page.tap('#confirm')
     assert.equal(await page.evaluate(()=>window.contexts.length),0)

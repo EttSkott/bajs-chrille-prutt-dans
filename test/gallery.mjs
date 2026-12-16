@@ -41,8 +41,35 @@ try {
     const jpg=await page.screenshot({path:'test-output/'+label+'.jpg',type:'jpeg',quality:84})
     if(process.env.REVIEW_FRAMES) console.log('SHOT_'+label+'\n'+jpg.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
   }
-  let previous=0
+  const jump=async t=>page.evaluate(async t=>{
+    window.playhead=t+.18
+    for(let i=0;i<3;i++) await new Promise(requestAnimationFrame)
+  },t)
+  const first=chart.notes[0]
+  await jump(first.time)
+  await page.tap('.pad.l'+first.lane)
+  assert.equal(await page.locator('#combo').textContent(),'1×')
+  let previous=1
   for(const n of [5,8,9,11,18,25,33,40,chart.notes.length]) {
+    if(n===9) {
+      // Hold across the first combo with a real W key. Check that the rocket
+      // continues through the hit and returns to the stage after landing.
+      const hold=chart.notes[8]
+      assert.equal(hold.lane,2)
+      await jump(hold.time)
+      await page.keyboard.down('w')
+      await jump(hold.time+.16)
+      assert.equal(await page.locator('.pad.holding').count(),1)
+      assert.equal(await page.locator('#dance.inFlight').count(),1)
+      await capture('mega')
+      await jump(hold.time+.8)
+      await capture('landing')
+      await jump(hold.end-.02)
+      await page.keyboard.up('w')
+      assert.equal(await page.locator('.pad.holding').count(),0)
+      assert.equal(await page.locator('#chrille').evaluate(el=>el.style.transform),'')
+      previous=9
+    }
     const notes=chart.notes.slice(previous,n)
     const result=await page.evaluate(async notes=>{
       for(const note of notes) {
@@ -83,7 +110,7 @@ try {
         await capture('flight')
       }
       if(n===8) {
-        await page.evaluate(t=>window.playhead=t,chart.notes[8].time-.49)
+        await jump(chart.notes[8].time-.26)
         await page.waitForSelector('.tail',{timeout:3500})
         await capture('hold')
       }
