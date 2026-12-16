@@ -2,8 +2,8 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const site='https://ettskott.github.io/bajs-chrille-prutt-dans/'
 for(let attempt=0;attempt<48;attempt++) {
-  if(await fetch(site).then(r=>r.text()).then(s=>s.includes('id="skins"')).catch(()=>false)) break
-  if(attempt===47)throw Error('Still waiting for the wardrobe to go public')
+  if(await fetch(site).then(r=>r.text()).then(s=>s.includes('id="dancePicker"')).catch(()=>false)) break
+  if(attempt===47)throw Error('Still waiting for the dance picker to go public')
   await new Promise(r=>setTimeout(r,6000))
 }
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
@@ -18,6 +18,11 @@ try {
       get currentTime(){ return window.playhead }
     }
   })
+  const checkLabels=async()=>{
+    const clipped=await page.locator('#danceList button').evaluateAll(list=>list.filter(el=>el.clientWidth+1<el.scrollWidth).map(el=>el.textContent))
+    console.log("Labels extending past buttons",JSON.stringify(clipped))
+    assert.deepEqual(clipped,[])
+  }
   const read=id=>page.locator('#'+id).textContent()
   const wait=async time=>page.evaluate(async t=>{
     window.playhead=t+.18
@@ -35,8 +40,22 @@ try {
   await open()
   assert.equal(await read('styleName'),'Hakkefis')
   assert.equal(await read('songLabel'),'Hardstyle')
+  await capture('dancehome')
+  await page.tap('#styleName')
+  await capture('dancelist')
+  await checkLabels()
+  assert.equal(await page.locator('#danceList button[aria-pressed]').count(),11)
+  await page.tap('#autoDance')
+  for(const [index,name] of ['Mirin’ Muzz','Running Man','Liquid Lock','Jumpstyle','Melbourne Shuffle'].entries()) {
+    if(index)await page.tap('#styleName')
+    await page.locator('#danceList button').nth(index+6).tap()
+    assert.equal(await read('styleName'),name)
+    await page.evaluate(()=>window.playhead+=.55)
+    await page.waitForTimeout(140)
+    if(index===3)await capture('jump')
+  }
   await page.tap('#skins')
-  await capture('clownOn')
+
   await page.tap('#clown')
   const labels=['Original','Bassdasset','Neonkräks','Folkhemsfis','Kalsongkungen']
   for(const [i,name] of labels.entries()) {
@@ -44,11 +63,12 @@ try {
     assert.equal(await read('styleName'),name)
     assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'false')
     await page.waitForTimeout(220)
-    await capture('outfit'+i)
+
   }
   await page.tap('#portrait')
   await page.tap('#ready')
   await open()
+  assert.equal(await read('styleName'),'Melbourne Shuffle')
   await page.tap('#skins')
   assert.equal(await read('styleName'),'Kalsongkungen')
   assert.equal(await page.locator('#clown').getAttribute('aria-pressed'),'false')
@@ -75,6 +95,16 @@ try {
   await page.waitForSelector('body[data-state=playing]')
   await page.tap('#pauseGame')
   await page.tap('#back')
+  await page.setViewportSize({width:320,height:568})
+  await page.tap('#styleName')
+  await capture('small')
+  await checkLabels()
+  await page.tap('#closePicker')
+  await page.setViewportSize({width:812,height:375})
+  await page.tap('#styleName')
+  await capture('landscape')
+  await checkLabels()
+  await page.tap('#closePicker')
   await page.close()
   // Verify the live Hardstyle music by measuring the output on a separate, real clock.
   const real=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true})
@@ -122,5 +152,5 @@ try {
   assert.equal(data.played.length,2)
   assert.ok(data.played.every(t=>Math.abs(t.duration-60)<.1) && !data.played[1].ended)
   assert.deepEqual(errors,[])
-  console.log('Verified public URL',site,'5 outfits, no clown, reload, DJ, touch + keyboard, 200 points, both games started')
+  console.log('Verified public URL',site,'11 dances, solo persisted, 5 outfits, no clown, reload, DJ, touch + keyboard, 200 points, both games started')
 } finally { await browser.close() }
