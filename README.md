@@ -91,3 +91,6 @@ För annan statisk hosting kan du importera repot i Netlify eller Vercel och anv
 - Mät bildtakt, ljudfördröjning och batteritid på riktiga telefoner. Spelet begränsar pixelkvoten och 3D-ytans storlek och siktar på 60 fps. Den testade modellen ritar cirka 83 400 trianglar. Anpassa upplösningen efter uppmätt prestanda vid behov.
 - Kontrollera två samtidiga fingrar, stående och liggande läge samt installation på iPhone och Android.
 - Lägg till fler låtar, väljbar svårighet och kalibrering för Bluetooth-hörlurar. Låt det generösa träfffönstret vara standard för nybörjare.
+
+## Badhi tog över 2026-12-16
+Codex nådde usage limit efter dansuppgraderingen. Badhi klonade repot, körde tester 4/4 och build OK. Nästa steg: finslipa animation, musikbalans och mobiltest, Jonas pushar ändringar till GitHub.

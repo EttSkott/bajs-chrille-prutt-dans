@@ -24,7 +24,7 @@ export class Band {
       this.master = c.createGain()
       this.master.gain.value = this.muted ? 0 : this.volume
       const limiter = c.createDynamicsCompressor()
-      limiter.threshold.value = -9
+      limiter.threshold.value = -12
       limiter.knee.value = 6
       limiter.ratio.value = 5
       limiter.attack.value = .002
@@ -55,7 +55,7 @@ export class Band {
     this.bus = c.createGain()
     this.bus.connect(this.master)
     this.backing = c.createGain()
-    this.backing.gain.value = .72
+    this.backing.gain.value = .45
     this.backing.connect(this.bus)
     const source = this.song = c.createBufferSource()
     source.buffer = this.buffers[0]
@@ -88,9 +88,9 @@ export class Band {
     const pitch = 2 ** (semitones/12)
     const bass = this.backing.gain
     bass.cancelScheduledValues(this.time)
-    bass.setTargetAtTime(.43,this.time,.008)
-    bass.setTargetAtTime(.72,this.time+.12,.09)
-    this.sample(1+lane,pitch,.74)
+    bass.setTargetAtTime(.28,this.time,.008)
+    bass.setTargetAtTime(.45,this.time+.12,.09)
+    this.sample(1+lane,pitch,.45)
     // Double pop, rattling bus exhaust and a squeaky table-tennis return.
     if (style===1) this.sample(4,pitch*.75,.34,.15)
     if (style===2) this.sample(1,pitch*.72,.31,.085)
