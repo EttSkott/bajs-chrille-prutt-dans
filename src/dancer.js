@@ -81,7 +81,7 @@ function movement(name, beat) {
 export class Dancer {
   constructor(canvas) {
     this.canvas = canvas
-    this.renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true})
+    this.renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
     this.scene = new THREE.Scene()
     this.camera = new THREE.PerspectiveCamera(30,1,.1,20)
     this.body = new THREE.Group()

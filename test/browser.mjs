@@ -31,8 +31,7 @@ async function run(engine) {
     await page.goto('http://127.0.0.1:4173/')
     await page.waitForSelector('#play:enabled',{timeout:20000})
     const shot=async label=>{
-      const data=await page.screenshot({path:'test-output/'+name+'-'+label+'.jpg',type:'jpeg',quality:74})
-      if(engine===chromium) console.log('SHOT_'+label+'\n'+data.toString('base64').match(/.{1,200}/g).join('\n')+'\nEND_SHOT')
+      await page.screenshot({path:'test-output/'+name+'-'+label+'.jpg',type:'jpeg',quality:74})
     }
     await shot('menu')
     assert.equal(await page.locator('#error').isVisible(),false)
@@ -48,6 +47,35 @@ async function run(engine) {
     await page.tap('#pauseGame')
     await page.tap('#confirm')
     await page.waitForSelector('body[data-state=playing]')
+    // Drive the visible notes from the actual target centers, independent
+    // of chart data. A slow software GPU may miss an individual window.
+    const used=await page.evaluate(async () => {
+      const used=new Set()
+      const seen=new WeakSet()
+      const deadline=performance.now()+10500
+      while (used.size<2 && performance.now()<deadline) {
+        await new Promise(requestAnimationFrame)
+        for(const note of document.querySelectorAll('.note')) {
+          if (seen.has(note)) continue
+          const lane=Number(note.style.getPropertyValue('--lane'))
+          const pad=document.querySelectorAll('.pad')[lane]
+          const a=note.getBoundingClientRect(), b=pad.getBoundingClientRect()
+          if (a.y+a.height/2 < b.y+b.height/2-12) continue
+          seen.add(note)
+          const score=document.querySelector('#score').textContent
+          if (!used.has('key')) {
+            document.dispatchEvent(new KeyboardEvent('keydown',{code:['KeyA','KeyS','KeyW','KeyD'][lane]}))
+            if (document.querySelector('#score').textContent!==score) used.add('key')
+          } else {
+            pad.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))
+            if (document.querySelector('#score').textContent!==score) used.add('touch')
+          }
+        }
+      }
+      return [...used]
+    })
+    console.log(name,'scored with',used)
+    assert.deepEqual(used,['key','touch'])
     await page.keyboard.press('ArrowLeft')
     await page.tap('.pad.l3')
     await page.waitForSelector('body[data-state=result]',{timeout:24000})
@@ -57,6 +85,7 @@ async function run(engine) {
     assert.equal(await page.locator('#score').textContent(),'0')
     await page.keyboard.press('Space')
     await page.click('#back')
+    assert.notEqual(await page.locator('#high').textContent(),'0')
     await page.setViewportSize({width:1366,height:768})
     await page.waitForTimeout(300)
     await shot('desktop')

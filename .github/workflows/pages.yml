@@ -37,9 +37,7 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: |
-            test-output/
-            package-lock.json
+          path: test-output/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -56,3 +54,20 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      - name: Verify the public game and model without a login
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          echo "$SITE"
+          for file in index.html manifest.webmanifest model/BajsChrille.obj model/BajsChrille.mtl model/BC_BaseColor.png sw.js; do
+            curl -fsS --retry 5 --retry-all-errors --retry-delay 4 "$SITE$file" -o response
+            wc -c response
+            case "$file" in
+              index.html) grep -q '<title>Bajs Chrille Prutt Dans</title>' response ;;
+              model/BajsChrille.obj) grep -q 'mtllib BajsChrille.mtl' response ;;
+              model/BajsChrille.mtl) grep -q 'map_Kd BC_BaseColor.png' response ;;
+              model/BC_BaseColor.png) file response | grep -q 'PNG image data' ;;
+              sw.js) grep -q 'BajsChrille.obj' response ;;
+            esac
+          done

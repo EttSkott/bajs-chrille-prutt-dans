@@ -22,7 +22,7 @@ document.querySelector('.miniArrows').innerHTML = arrows
 const pads = ['Vänster','Ner','Upp','Höger'].map((name,i) => {
   const button = document.createElement('button')
   button.className = 'pad l'+i
-  button.ariaLabel = name
+  button.setAttribute('aria-label',name)
   button.innerHTML = arrow(i)+'<small>'+'ASWD'[i]+'</small>'
   button.addEventListener('pointerdown', event => {
     event.preventDefault()
