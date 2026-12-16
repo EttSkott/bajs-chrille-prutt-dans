@@ -223,7 +223,7 @@ function tick() {
       $('highway').append(n.el)
     }
     n.el.style.opacity=Math.min(1,10*(1-f))
-    n.el.style.transform='translateY(calc(-50% - '+(f*travel)+'px))'
+    n.el.style.transform='translateY(-50%) translateY('+(-f*travel)+'px)'
   }
   return beat
 }
@@ -233,7 +233,7 @@ function frame(ms) {
   const playing=state==='playing'
   if (document.hidden || ms-lastFrame<(playing?12:31)) return
   lastFrame=ms
-  const t=ms/1000
+  const t=wall()
   const beat=playing ? tick() : t*1.6
   stage.draw(t,beat)
   dancer?.draw(t,beat,playing?round.combo:0,playing)
